@@ -1,6 +1,18 @@
 package com.yuno
 
 import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.AnimationSpec
@@ -80,6 +92,8 @@ fun Modifier.pressable(
      */
     liftPadding: PaddingValues = PaddingValues(),
     onLongClick: (() -> Unit)? = null,
+    fxKind: SakugaDesign.Effect = SakugaDesign.Effect.Impact,
+    fxDirection: Int = 0,
     onClick: () -> Unit,
 ): Modifier = composed {
     val view = LocalView.current
@@ -87,6 +101,9 @@ fun Modifier.pressable(
     val pressed by interaction.collectIsPressedAsState()
     val reduced = rememberReducedMotion()
     val capture = rememberHoldCapture()
+    val strength = SakugaDesign.strength(fxKind)
+    val scope = rememberCoroutineScope()
+    val burst = remember { Animatable(0f) }
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     // A lifted row is not press-scaled. The scale springs back through the
@@ -97,7 +114,43 @@ fun Modifier.pressable(
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 1400f),
         label = "pressScale",
     )
-    val layer = if (lift) this else this.graphicsLayer { scaleX = scale; scaleY = scale }
+    val drawn = this.drawWithContent {
+        drawContent()
+        val p = burst.value.coerceIn(0f, 1f)
+        if (p > 0f && strength > 0f && !reduced && !lift && size.minDimension < 110.dp.toPx()) {
+            val travel = (1f - p) * 16.dp.toPx() * strength
+            val radius = size.minDimension * 0.40f
+            if (fxKind == SakugaDesign.Effect.Seek) {
+                val direction = if (fxDirection < 0) -1f else 1f
+                for (i in 0..4) {
+                    val y = center.y + (i - 2) * 5.dp.toPx()
+                    val tail = center.x + direction * (radius * 0.45f + travel)
+                    drawLine(SakugaLilac.copy(alpha = p * 0.9f),
+                        Offset(tail, y), Offset(tail - direction * (12f - 1.6f * kotlin.math.abs(i-2)).dp.toPx(), y),
+                        strokeWidth = (if (i == 2) 2.4f else 1.2f).dp.toPx(), cap = StrokeCap.Round)
+                }
+            } else {
+                for (i in 0..7) {
+                    val a = (i * PI / 4).toFloat()
+                    val u = Offset(cos(a), sin(a))
+                    val v = Offset(-u.y, u.x)
+                    val root = center + u * (radius + travel)
+                    val tip = root + u * (if (i % 2 == 0) 11.dp.toPx() else 6.dp.toPx())
+                    val spread = v * 2.dp.toPx()
+                    drawPath(Path().apply {
+                        moveTo((root-spread).x, (root-spread).y)
+                        lineTo(tip.x, tip.y)
+                        lineTo((root+spread).x, (root+spread).y)
+                        close()
+                    }, if(i % 3 == 0) SakugaPink.copy(alpha=p) else SakugaLilac.copy(alpha=p))
+                }
+                val puff = 3.dp.toPx() + travel * 0.20f
+                drawCircle(SakugaLilac.copy(alpha = p * 0.64f), puff, center + Offset(radius + travel, radius * .42f))
+                drawCircle(SakugaLilac.copy(alpha = p * 0.54f), puff*.78f, center + Offset(-radius - travel, -radius * .42f))
+            }
+        }
+    }
+    val layer = if (lift) drawn else drawn.graphicsLayer { scaleX = scale; scaleY = scale }
     // Disabled: no click handling at all, so taps fall through to what's underneath
     // (a disabled combinedClickable still swallows them — e.g. hidden video controls
     // blocking the tap that should bring them back).
@@ -121,7 +174,13 @@ fun Modifier.pressable(
                     long()
                 }
             },
-            onClick = onClick,
+            onClick = {
+                if (strength > 0f && !reduced && !lift) scope.launch {
+                    burst.snapTo(1f)
+                    burst.animateTo(0f, tween((290f * strength).toInt().coerceAtLeast(140)))
+                }
+                onClick()
+            },
         )
 }
 
