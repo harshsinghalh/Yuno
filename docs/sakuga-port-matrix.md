@@ -17,13 +17,13 @@ Registry: 30 standalone JavaScript component files, not 31. The missing count is
 
 | # | Upstream component | Yuno target | Status |
 |---|---|---|---|
-| 1 | [button](https://github.com/finktheartist/sakuga-vfx/tree/main/button) | Global pressable, play/pause, confirmations | Native prototype: approximation only |
-| 2 | [toggle](https://github.com/finktheartist/sakuga-vfx/tree/main/toggle) | Settings switches | Pending |
-| 3 | [slider](https://github.com/finktheartist/sakuga-vfx/tree/main/slider) | Video timeline, volume, brightness | Pending |
+| 1 | [button](https://github.com/finktheartist/sakuga-vfx/tree/main/button) | Global pressable, play/pause, confirmations | Native global burst + settings impact demo; original source vector parity pending |
+| 2 | [toggle](https://github.com/finktheartist/sakuga-vfx/tree/main/toggle) | Settings switches | Original 43 painted frames copied; native 30fps player wired; visual QA pending |
+| 3 | [slider](https://github.com/finktheartist/sakuga-vfx/tree/main/slider) | Video timeline, volume, brightness | Native teardrop/cloud/crescent on real video timeline; exact path QA pending |
 | 4 | [checkbox](https://github.com/finktheartist/sakuga-vfx/tree/main/checkbox) | Download and playlist multi-select | Pending |
 | 5 | [radio](https://github.com/finktheartist/sakuga-vfx/tree/main/radio) | Quality, caption and speed choices | Pending |
 | 6 | [input](https://github.com/finktheartist/sakuga-vfx/tree/main/input) | Search and settings text fields | Pending |
-| 7 | [tabs](https://github.com/finktheartist/sakuga-vfx/tree/main/tabs) | Bottom navigation, channel tabs | Pending |
+| 7 | [tabs](https://github.com/finktheartist/sakuga-vfx/tree/main/tabs) | Bottom navigation, channel tabs | Existing Yuno navigation plus global impact; original tab rail parity pending |
 | 8 | [progress](https://github.com/finktheartist/sakuga-vfx/tree/main/progress) | Downloads and buffering indicators | Pending |
 | 9 | [rating](https://github.com/finktheartist/sakuga-vfx/tree/main/rating) | Optional creator rating gallery | Pending |
 | 10 | [toast](https://github.com/finktheartist/sakuga-vfx/tree/main/toast) | Action feedback / errors | Pending |
@@ -32,12 +32,12 @@ Registry: 30 standalone JavaScript component files, not 31. The missing count is
 | 13 | [command](https://github.com/finktheartist/sakuga-vfx/tree/main/command) | In-app command palette | Pending |
 | 14 | [agent-status](https://github.com/finktheartist/sakuga-vfx/tree/main/agent-status) | Source diagnostics / background task state | Pending |
 | 15 | [select](https://github.com/finktheartist/sakuga-vfx/tree/main/select) | Quality / captions / speed menus | Pending |
-| 16 | [pull-refresh](https://github.com/finktheartist/sakuga-vfx/tree/main/pull-refresh) | Home, subscriptions, library feeds | Pending |
+| 16 | [pull-refresh](https://github.com/finktheartist/sakuga-vfx/tree/main/pull-refresh) | Home, subscriptions, library feeds | Existing native elastic header + native seven-plume finish; unified silhouette parity pending |
 | 17 | [swipe-deck](https://github.com/finktheartist/sakuga-vfx/tree/main/swipe-deck) | Discover cards / recommendation curation | Pending |
 | 18 | [stepper](https://github.com/finktheartist/sakuga-vfx/tree/main/stepper) | Seek step / playback increments | Pending |
 | 19 | [copy](https://github.com/finktheartist/sakuga-vfx/tree/main/copy) | Share-link and playlist link copy | Pending |
 | 20 | [accordion](https://github.com/finktheartist/sakuga-vfx/tree/main/accordion) | Settings details and transcript sections | Pending |
-| 21 | [segmented](https://github.com/finktheartist/sakuga-vfx/tree/main/segmented) | Filters and playback modes | Pending |
+| 21 | [segmented](https://github.com/finktheartist/sakuga-vfx/tree/main/segmented) | Filters and playback modes | 320/23 spring, stretch + three Shunpo afterimages; original path QA pending |
 | 22 | [composer](https://github.com/finktheartist/sakuga-vfx/tree/main/composer) | Comments / search compose | Pending |
 | 23 | [otp](https://github.com/finktheartist/sakuga-vfx/tree/main/otp) | NewTube TV-code sign-in flow after backend migration | Pending |
 | 24 | [dialog](https://github.com/finktheartist/sakuga-vfx/tree/main/dialog) | Confirmations / download choices | Pending |
@@ -56,4 +56,4 @@ Yuno currently initializes `org.schabi.newpipe.extractor.NewPipe` and retains it
 
 ## Current deliverable level
 
-The newly unified APK includes functional Appearance style and intensity preferences, plus a *native but visually approximate* Sakuga impact-button demonstration. It is an implementation foundation only. It is not the requested full 30-component faithful port and should never be distributed as finished.
+The unified worktree includes functional Appearance style and intensity preferences, one original-asset native 43-frame toggle, native screen-wide button FX, a video seek teardrop/splash/crescent, segmented afterimages, and feed refresh plumes. Compilation and on-device QA determine whether this work is installable. It is an implementation foundation only. It is not the requested full 30-component faithful port and should never be distributed as finished.
