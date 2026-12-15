@@ -113,6 +113,7 @@ import androidx.compose.ui.unit.dp
 import com.yuno.GlassSpring
 import com.yuno.LocalGlassExport
 import com.yuno.LocalLiquidGlassEnabled
+import com.yuno.SakugaTabLandingFx
 import com.yuno.backdrop.backdrops.layerBackdrop
 import com.yuno.backdrop.backdrops.rememberLayerBackdrop
 import com.yuno.isGlassSupported
@@ -993,6 +994,14 @@ private fun SharedTransitionScope.ExpandedTabs(
                     ),
             )
         }
+        if (showPill) SakugaTabLandingFx(
+            selected = selectedTabIndex,
+            target = pillCenterInRow(selectedTabIndex.toFloat()) + Offset(padLeftPx,padTopPx),
+            cellWidthPx = tabWidthPx,
+            cellHeightPx = rowHeightPx,
+            center = { pillCenterInRow(pill.position) + Offset(padLeftPx,padTopPx) },
+            modifier = Modifier.matchParentSize(),
+        )
     }
 }
 

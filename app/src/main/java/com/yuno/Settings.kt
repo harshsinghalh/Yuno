@@ -449,31 +449,9 @@ private fun AppearanceBody(search: SettingsSearch) {
                 )
             }
         }
-        // Navigation controls stay in Compose, not in the JS Sakuga reference.
-        // Move either direction and persist the order across process restarts.
-        row("Navigation order", "Arrange tabs", "move") {
-            SettingsGroup(header = "Navigation order") {
-                TabLayoutSetting.ordered().forEach { tab ->
-                    val position = TabLayoutSetting.ordered().indexOf(tab)
-                    SettingsRow(
-                        icon = tab.icon,
-                        title = tab.label,
-                        subtitle = "Move tab left or right",
-                        trailing = {
-                            Row {
-                                androidx.compose.material3.TextButton(
-                                    enabled = position > 0,
-                                    onClick = { TabLayoutSetting.move(tab, -1) },
-                                ) { Text("Left") }
-                                androidx.compose.material3.TextButton(
-                                    enabled = position < TabLayoutSetting.ordered().lastIndex,
-                                    onClick = { TabLayoutSetting.move(tab, 1) },
-                                ) { Text("Right") }
-                            }
-                        },
-                        showChevron = false,
-                    )
-                }
+        row("Navigation order", "Arrange tabs", "drag", "move") {
+            SettingsGroup(header = "Navigation order", footer = "Drag the six-dot handle to move a tab. Changes are saved automatically.") {
+                SakugaSortableNavigation()
                 SettingsRow(
                     icon = SfIcons.Appearance,
                     title = "Restore default order",

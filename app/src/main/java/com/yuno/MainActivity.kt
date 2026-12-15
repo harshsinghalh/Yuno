@@ -535,6 +535,7 @@ fun YunoApp() {
     // The still BitChord's ⋮ menu blurs under its panel. Nothing is recorded until a menu opens.
     val sortBackdrop = rememberSnapshotBackdrop()
     val topChrome = remember { TopChromeHost() }
+    val refreshChrome = remember { SakugaRefreshHost() }
     // One recording of everything on the page, so the glass matches the screen
     // during a transition instead of holding the page that just closed. The
     // top buttons are drawn by TopChromeLayer, outside this box.
@@ -563,6 +564,7 @@ fun YunoApp() {
             LocalLiquidGlassEnabled provides glassOn,
             LocalAppBackdrop provides appBackdrop,
             LocalTopChrome provides topChrome,
+            LocalSakugaRefreshHost provides refreshChrome,
         ) {
         Box(Modifier.fillMaxSize().then(pageSample).padding(start = pagesStart)) {
         // BitChord's page switcher (MainActivity, "content"). Tabs swap outright;
@@ -765,6 +767,8 @@ fun YunoApp() {
         // showNowPlaying made them vanish at the start of the expand and return
         // only after the collapse.
         TopChromeLayer(topChrome, Modifier.align(Alignment.TopCenter).fillMaxWidth())
+        // Outside pageSample: glass can sample the page without recursive render nodes.
+        SakugaRefreshHostLayer(refreshChrome)
 
         // Ledgii's bottom vignette
         val pageColor = if (shownRoute() is AppRoute.Channel || shownRoute() is AppRoute.Playlist) {

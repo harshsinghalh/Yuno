@@ -112,7 +112,10 @@ fun HomeScreen(
                     lib.home,
                     contentPadding.withTop(pageContentTop()),
                     onOpen,
-                    header = { item(key = "page-title") { LargePageBrandMark() } },
+                    header = {
+                        item(key = "page-title") { LargePageBrandMark() }
+                        item(key = "sakuga-refresh-gap") { SakugaRefreshGap() }
+                    },
                     scrollToTop = scrollToTop,
                     pullToRefresh = false,
                     listState = listState,
@@ -206,6 +209,7 @@ private fun HomeChipPager(
                     HomeChips(chips, pager.currentPage) { index ->
                         if (index != pager.currentPage) scope.launch { pager.animateScrollToPage(index) }
                     }
+                    SakugaRefreshGap()
                 }
             }.first().measure(loose)
             if (headerPx != header.height) headerPx = header.height
@@ -290,6 +294,7 @@ fun SubscriptionsScreen(
                 onOpen,
                 header = {
                     item(key = "page-title") { LargePageTitle("Subscriptions", fontSize = LargePageTitleCompactFontSize) }
+                    item(key = "sakuga-refresh-gap") { SakugaRefreshGap() }
                     if (showStrip) {
                         item(key = "channels") {
                             SubscriptionsChannelStrip(channels = lib.channels) { ch ->
@@ -385,6 +390,7 @@ fun LibraryScreen(
             contentPadding = contentPadding.withTop(pageContentTop()),
         ) {
             item(key = "page-title") { LargePageTitle("Library", fontSize = LargePageTitleCompactFontSize) }
+            item(key = "sakuga-refresh-gap") { SakugaRefreshGap() }
             item(key = "historyTitle") { SectionTitle("History") }
             item(key = "history") {
                 val history = if (signedIn) lib.history.videos else localHistory

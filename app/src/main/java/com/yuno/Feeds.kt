@@ -505,6 +505,18 @@ fun FeedList(
 @Composable
 fun PullToRefresh(enabled: Boolean, refreshing: Boolean, onRefresh: () -> Unit, topPadding: Dp = 0.dp, content: @Composable () -> Unit) {
     if (!enabled) { content(); return }
+    if (SakugaAppearance.effectsEnabled && !rememberReducedMotion()) {
+        // Playlist/channel/other circular refresh sites use the same native
+        // gesture engine instead of Material's disconnected circular spinner.
+        val state = remember { BarPullRefreshState() }
+        BarPullRefresh(refreshing = refreshing, onRefresh = onRefresh, state = state) {
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().padding(top = state.nativeGap())) { content() }
+                SakugaRefreshGap(Modifier.align(Alignment.TopCenter).padding(top = topPadding))
+            }
+        }
+        return
+    }
     val c = MaterialTheme.colorScheme
     val pull = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(

@@ -2,6 +2,7 @@ package com.yuno
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -87,6 +88,8 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -142,6 +145,7 @@ import kotlin.math.max
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 import com.yuno.icons.SfIcons
 
 /**
@@ -173,8 +177,8 @@ fun VideoContent(
     BackHandler(enabled = drop != null) { drop = null }
     var touchedAt by remember { mutableLongStateOf(0L) }
     fun touched() { touchedAt = System.nanoTime() }
-    LaunchedEffect(controlsVisible, state.isPlaying, touchedAt) {
-        if (controlsVisible && state.isPlaying) {
+    LaunchedEffect(controlsVisible, state.isPlaying, touchedAt, drop) {
+        if (controlsVisible && state.isPlaying && drop == null) {
             delay(Motion.ControlsHideMs)
             controlsVisible = false
         }
@@ -1413,8 +1417,9 @@ private fun BoxScope.CaptionsDrop(state: PlayerState, open: Boolean, anchor: Rec
             cap.turn(false)
             scope.launch { delay(420); currentClose() }
         }
-        options.forEach { option ->
+        options.forEachIndexed { i, option ->
             DropRow(
+                order = i + 1,
                 title = option.title,
                 tag = when {
                     option.choice.translateTo == null -> if (option.choice.track.auto) stringResource(R.string.video_captions_tag_auto) else null
@@ -1447,8 +1452,9 @@ private fun BoxScope.QualityDrop(state: PlayerState, open: Boolean, anchor: Rect
     var picked by remember { mutableStateOf(QualityPreference.height) }
     OverlayDrop(open, shown, anchor, boxHeight, stringResource(R.string.video_drop_quality), openAt = { rows.indexOf(picked) }, onClose = onClose) { scope ->
         val playing = state.decodedHeight?.let { "${it}p" } ?: details.quality
-        rows.forEach { h ->
+        rows.forEachIndexed { i, h ->
             DropRow(
+                order = i,
                 title = if (h == null) stringResource(R.string.video_quality_auto) else "${h}p",
                 tag = if (h == null) playing else qualityTag(h),
                 selected = picked == h,
@@ -1480,8 +1486,9 @@ private fun BoxScope.SpeedDrop(state: PlayerState, open: Boolean, anchor: Rect, 
     }
     fun same(a: Float, b: Float) = abs(a - b) < PlaybackSpeed.STEP / 2
     OverlayDrop(open, shown, anchor, boxHeight, stringResource(R.string.video_drop_speed), openAt = { rows.indexOfFirst { same(it, picked) } }, onClose = onClose) { scope ->
-        rows.forEach { s ->
+        rows.forEachIndexed { i, s ->
             DropRow(
+                order = i,
                 title = PlaybackSpeed.label(s) + "×",
                 tag = when {
                     PlaybackSpeed.isNormal(s) -> stringResource(R.string.video_speed_normal)
@@ -1497,7 +1504,7 @@ private fun BoxScope.SpeedDrop(state: PlayerState, open: Boolean, anchor: Rect, 
             }
         }
         Spacer(Modifier.height(5.dp))
-        DropRow(title = stringResource(R.string.video_speed_every_video), tag = null, selected = PlaybackSpeed.remember) { if (open) state.toggleRememberSpeed() }
+        DropRow(title = stringResource(R.string.video_speed_every_video), tag = null, selected = PlaybackSpeed.remember, order = rows.size) { if (open) state.toggleRememberSpeed() }
     }
 }
 
@@ -1514,9 +1521,11 @@ private val SpeedPresets = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f,
 @Composable
 private fun dropShown(open: Boolean): Float {
     val reduced = rememberReducedMotion()
+    val native = SakugaAppearance.effectsEnabled && !reduced
     val shown by animateFloatAsState(
         targetValue = if (open) 1f else 0f,
-        animationSpec = if (reduced) tween(0) else if (open) tween(420, easing = Motion.Pop) else tween(220, easing = Motion.Exit),
+        animationSpec = if (reduced) tween(0) else if (open) tween(420, easing = Motion.Pop)
+                        else if (native) tween(650, easing = LinearEasing) else tween(220, easing = Motion.Exit),
         label = "overlayDrop",
     )
     return shown
@@ -1552,77 +1561,139 @@ private fun BoxScope.OverlayDrop(
     val density = LocalDensity.current
     val gap = with(density) { 8.dp.toPx() }
     val width = with(density) { DropWidth.toPx() }
-    // Never over the time row and scrubber.
-    val room = with(density) { (boxHeight - anchor.bottom - gap).toDp() } - DropBottomReserve
+    val reserve = with(density) { DropBottomReserve.toPx() }
+    val safe = with(density) { 8.dp.toPx() }
+    val belowPx = (boxHeight - anchor.bottom - gap - reserve).coerceAtLeast(0f)
+    val abovePx = (anchor.top - gap - safe).coerceAtLeast(0f)
+    // The cinema controls now live in the bottom rail. A downward-only popup
+    // was mostly outside the video; choose the roomier side and bound it.
+    val above = abovePx > belowPx && belowPx < with(density) { 150.dp.toPx() }
+    val availablePx = (if (above) abovePx else belowPx).coerceAtLeast(with(density) { 48.dp.toPx() })
+    val room = with(density) { availablePx.toDp() }
+    val left = (anchor.right - width).coerceAtLeast(0f)
+    var measuredHeight by remember { mutableIntStateOf(0) }
+    val placedHeight = if (measuredHeight > 0) measuredHeight.toFloat() else availablePx
+    val topY = (if (above) anchor.top - gap - placedHeight else anchor.bottom + gap)
+        .coerceIn(safe.coerceAtMost((boxHeight - placedHeight).coerceAtLeast(0f)),
+            (boxHeight - placedHeight).coerceAtLeast(0f))
+    val native = SakugaAppearance.effectsEnabled && !rememberReducedMotion()
+    val glass = SakugaAppearance.style == SakugaAppearance.Style.Glass
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
+    val menuSpring = remember { Animatable(if (native) 0f else 1f) }
+    LaunchedEffect(open, native) {
+        if (open && native) {
+            menuSpring.snapTo(0f)
+            delay(140)
+            menuSpring.snapTo(.62f)
+            menuSpring.animateTo(1f, spring(dampingRatio=.439f, stiffness=420f))
+        } else menuSpring.snapTo(if (open) 1f else 0f)
+    }
     LaunchedEffect(Unit) {
-        // Open scrolled to the chosen row, centred when the list scrolls.
         withFrameNanos { }
         val index = openAt().coerceAtLeast(0)
         val row = with(density) { (DropRowHeight + DropRowGap).toPx() }
         val top = with(density) { DropHeaderHeight.toPx() } + index * row
         scroll.scrollTo((top - (scroll.viewportSize - row) / 2f).roundToInt().coerceAtLeast(0))
     }
+    if (native) SakugaSelectSeamFx(anchor, above, open, Modifier.fillMaxSize())
+    val menuShape = RoundedCornerShape(16.dp)
     Column(
         Modifier
-            .offset { IntOffset((anchor.right - width).roundToInt(), (anchor.bottom + gap).roundToInt()) }
+            .offset { IntOffset(left.roundToInt(), topY.roundToInt()) }
             .width(DropWidth)
-            .heightIn(max = room.coerceAtLeast(DropHeaderHeight + DropRowHeight * 2))
+            .heightIn(max = room)
+            .onSizeChanged { measuredHeight = it.height }
             .graphicsLayer {
-                val s = 0.4f + 0.6f * shown
-                scaleX = s
-                scaleY = s
-                alpha = (shown * 3f).coerceIn(0f, 1f)
-                // Grows out of the pill, from under its middle.
-                transformOrigin = TransformOrigin(1f - anchor.width / 2f / size.width, -10.dp.toPx() / size.height)
-                shape = RoundedCornerShape(22.dp)
+                val s = if (native && open) menuSpring.value else if (native) .92f + .08f * shown else .4f + .6f * shown
+                scaleX = if (native && open) 1f else s
+                scaleY = s.coerceAtLeast(.01f)
+                alpha = if (native && open) (menuSpring.value * 3f).coerceIn(0f,1f)
+                        else if (native) (shown * 3f - 2f).coerceIn(0f,1f) else (shown * 3f).coerceIn(0f,1f)
+                transformOrigin = TransformOrigin(
+                    ((anchor.center.x - left) / size.width.coerceAtLeast(1f)).coerceIn(0f,1f),
+                    if (above) 1f else 0f,
+                )
+                this.shape = menuShape
                 clip = true
             }
-            .background(Color(0xFF121216).copy(alpha = 0.72f))
+            .background(if (glass) Color(0xDF14263F) else Color(0xFFFDFBFF))
+            .border(if (glass) 1.dp else 1.8.dp, if (glass) Color(0x90C7BFFF) else Color(0xFF1D1A4A), menuShape)
             .verticalScroll(scroll)
             .padding(6.dp),
     ) {
         Text(
             title,
-            color = Color.White.copy(alpha = 0.55f), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp,
+            color = if (glass) Color(0xFFDBD8F7) else Color(0xFF5B527A),
+            fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp,
             maxLines = 1,
             modifier = Modifier.height(DropHeaderHeight).padding(start = 12.dp, top = 6.dp),
         )
-        rows(scope)
+        CompositionLocalProvider(LocalSakugaDropSequence provides SakugaDropSequence(open, native, glass)) {
+            rows(scope)
+        }
     }
 }
 
+private data class SakugaDropSequence(val open:Boolean, val native:Boolean, val glass:Boolean)
+private val LocalSakugaDropSequence = staticCompositionLocalOf { SakugaDropSequence(true,false,true) }
+
 @Composable
-private fun DropRow(title: String, tag: String?, selected: Boolean, onClick: () -> Unit) {
+private fun DropRow(title: String, tag: String?, selected: Boolean, order: Int = 0, onClick: () -> Unit) {
     val reduced = rememberReducedMotion()
+    val sequence = LocalSakugaDropSequence.current
+    val rowShift = remember { Animatable(if (sequence.native) -54f else 0f) }
+    var ready by remember { mutableStateOf(!sequence.native) }
+    LaunchedEffect(sequence.open, sequence.native, order) {
+        if (sequence.open && sequence.native) {
+            ready = false
+            rowShift.snapTo(-54f)
+            delay(140L + 42L * order.coerceAtMost(12))
+            ready = true
+            // Source row Spring(380,17) with 780 initial downward velocity.
+            rowShift.animateTo(0f, spring(dampingRatio=.436f, stiffness=380f), initialVelocity=780f)
+        } else {
+            ready = !sequence.native
+            rowShift.snapTo(0f)
+        }
+    }
+    val ink = if (sequence.glass) Color.White else Color(0xFF1D1A4A)
     val check by animateFloatAsState(
         if (selected) 1f else 0f,
         if (reduced) tween(0) else if (selected) tween(380, easing = Motion.Pop) else tween(150),
         label = "dropCheck",
     )
-    val fill by animateFloatAsState(if (selected) 0.16f else 0f, tween(if (reduced) 0 else 250), label = "dropFill")
+    val fill by animateFloatAsState(if (selected) 1f else 0f, tween(if (reduced) 0 else 250), label = "dropFill")
     Row(
         Modifier
             .padding(bottom = DropRowGap)
             .fillMaxWidth()
             .height(DropRowHeight)
-            .pressable(pressedScale = 0.97f, onClick = onClick)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = fill))
+            .graphicsLayer {
+                if (sequence.native && sequence.open) {
+                    val stretch = 1f + (abs(rowShift.velocity) * .00055f).coerceAtMost(.45f)
+                    translationY = rowShift.value.dp.toPx()
+                    scaleX = 1f / sqrt(stretch); scaleY = stretch
+                    alpha = if (ready) 1f else 0f
+                }
+            }
+            .pressable(enabled = sequence.open && ready, pressedScale = 0.97f, onClick = onClick)
+            .clip(RoundedCornerShape(11.dp))
+            .background(if (sequence.glass) Color.White.copy(alpha = .16f * fill)
+                        else Color(0xFFB8B3FF).copy(alpha=.78f * fill))
             .padding(start = 12.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         Spacer(Modifier.width(8.dp))
         Text(
             tag.orEmpty(),
-            color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            color = ink.copy(alpha = 0.68f), fontSize = 11.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Icon(
-            Icons.Rounded.Check, if (selected) stringResource(R.string.video_selected) else null, tint = Color.White,
+            Icons.Rounded.Check, if (selected) stringResource(R.string.video_selected) else null, tint = if (sequence.glass) Color(0xFFFBB2E1) else Color(0xFFB22F83),
             modifier = Modifier.size(18.dp).graphicsLayer {
                 scaleX = 0.3f + 0.7f * check
                 scaleY = 0.3f + 0.7f * check

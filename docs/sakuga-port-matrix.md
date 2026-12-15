@@ -23,7 +23,7 @@ Registry: 30 standalone JavaScript component files, not 31. The missing count is
 | 4 | [checkbox](https://github.com/finktheartist/sakuga-vfx/tree/main/checkbox) | Download and playlist multi-select | Pending |
 | 5 | [radio](https://github.com/finktheartist/sakuga-vfx/tree/main/radio) | Quality, caption and speed choices | Pending |
 | 6 | [input](https://github.com/finktheartist/sakuga-vfx/tree/main/input) | Search and settings text fields | Pending |
-| 7 | [tabs](https://github.com/finktheartist/sakuga-vfx/tree/main/tabs) | Bottom navigation, channel tabs | Existing Yuno navigation plus global impact; original tab rail parity pending |
+| 7 | [tabs](https://github.com/finktheartist/sakuga-vfx/tree/main/tabs) | Bottom navigation, channel tabs | Native navigation travel + source-timed landing wedges, side puffs, delayed second puff and directional lines in both skins; visual QA pending |
 | 8 | [progress](https://github.com/finktheartist/sakuga-vfx/tree/main/progress) | Downloads and buffering indicators | Pending |
 | 9 | [rating](https://github.com/finktheartist/sakuga-vfx/tree/main/rating) | Optional creator rating gallery | Pending |
 | 10 | [toast](https://github.com/finktheartist/sakuga-vfx/tree/main/toast) | Action feedback / errors | Pending |
@@ -31,8 +31,8 @@ Registry: 30 standalone JavaScript component files, not 31. The missing count is
 | 12 | [dropzone](https://github.com/finktheartist/sakuga-vfx/tree/main/dropzone) | Local playlist/media import | Pending |
 | 13 | [command](https://github.com/finktheartist/sakuga-vfx/tree/main/command) | In-app command palette | Pending |
 | 14 | [agent-status](https://github.com/finktheartist/sakuga-vfx/tree/main/agent-status) | Source diagnostics / background task state | Pending |
-| 15 | [select](https://github.com/finktheartist/sakuga-vfx/tree/main/select) | Quality / captions / speed menus | Pending |
-| 16 | [pull-refresh](https://github.com/finktheartist/sakuga-vfx/tree/main/pull-refresh) | Home, subscriptions, library feeds | Existing native elastic header + native seven-plume finish; unified silhouette parity pending |
+| 15 | [select](https://github.com/finktheartist/sakuga-vfx/tree/main/select) | Quality / captions / speed menus | Native 135ms seam slash, 140ms reveal, 42ms stagger, row spring and 650ms close smoke; upward/bounded popup; visual QA pending |
+| 16 | [pull-refresh](https://github.com/finktheartist/sakuga-vfx/tree/main/pull-refresh) | Home, subscriptions, library feeds | Shared real gesture with original 56dp threshold / 72dp knee / 118dp cap and spring, connected cubic silhouette, 8 tapered plumes and 10 ballistic drops, real layout gap and clipped backdrop lens; visual QA pending |
 | 17 | [swipe-deck](https://github.com/finktheartist/sakuga-vfx/tree/main/swipe-deck) | Discover cards / recommendation curation | Pending |
 | 18 | [stepper](https://github.com/finktheartist/sakuga-vfx/tree/main/stepper) | Seek step / playback increments | Pending |
 | 19 | [copy](https://github.com/finktheartist/sakuga-vfx/tree/main/copy) | Share-link and playlist link copy | Pending |
@@ -45,7 +45,7 @@ Registry: 30 standalone JavaScript component files, not 31. The missing count is
 | 26 | [star-rating](https://github.com/finktheartist/sakuga-vfx/tree/main/star-rating) | Optional five-star reaction gallery | Pending |
 | 27 | [notify-stack](https://github.com/finktheartist/sakuga-vfx/tree/main/notify-stack) | In-app event stack, background downloads | Pending |
 | 28 | [popover](https://github.com/finktheartist/sakuga-vfx/tree/main/popover) | Overflow and playlist actions | Pending |
-| 29 | [sortable](https://github.com/finktheartist/sakuga-vfx/tree/main/sortable) | Rearrange navigation buttons, action rail, playlists | Pending |
+| 29 | [sortable](https://github.com/finktheartist/sakuga-vfx/tree/main/sortable) | Rearrange navigation buttons, action rail, playlists | Native actual navigation order editor with drag lift, slot shifts, pink target brackets and English LOCK; action rail and other layouts pending |
 | 30 | [dial](https://github.com/finktheartist/sakuga-vfx/tree/main/dial) | Advanced playback / volume dial optional | Pending |
 | 31 | Additional Yuno timeline | Fullscreen and portrait video scrubbing | Native seek halo exists; upstream teardrop/cloud parity pending |
 
@@ -56,4 +56,8 @@ Yuno currently initializes `org.schabi.newpipe.extractor.NewPipe` and retains it
 
 ## Current deliverable level
 
-The unified worktree includes functional Appearance style and intensity preferences, one original-asset native 43-frame toggle, native screen-wide button FX, a video seek teardrop/splash/crescent, segmented afterimages, and feed refresh plumes. Compilation and on-device QA determine whether this work is installable. It is an implementation foundation only. It is not the requested full 30-component faithful port and should never be distributed as finished.
+The unified worktree includes functional Appearance style and intensity preferences, one original-asset native 43-frame toggle, native screen-wide button FX, a video seek teardrop/splash/crescent, segmented afterimages, native source-derived pull-refresh with real feed displacement, actual navigation landing FX, fullscreen menu choreography and a draggable navigation editor. Compilation and on-device QA determine whether this work is installable. It is an implementation foundation only. It is not the requested full 30-component faithful port and should never be distributed as finished.
+
+## Latest gesture-specific patch
+
+The prior build used broad impact effects for clicks. This patch replaces the feed refresh treatment with source-derived gesture geometry and release physics, including generic circular refresh sites. Glass uses the existing supported rounded optical lens clipped by the liquid mask, not a new arbitrary-shape SDF shader. Bottom navigation and fullscreen quality/speed/caption menus now have distinct transition renderers. The user can drag the real navigation order in Appearance. These source adaptations are **not** exact frame-parity certifications; the remaining rows are not complete. Device visual QA and real NewTube integration remain outstanding.
