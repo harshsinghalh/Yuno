@@ -11,8 +11,8 @@ android {
         applicationId = "com.yuno.sakuga.newtube"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.2.0-newtube-core-preview.2"
+        versionCode = 10
+        versionName = "1.2.0-newtube-core-preview.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_RELEASES_REPO", "\"harshsinghalh/Yuno\"")
     }

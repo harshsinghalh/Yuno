@@ -34,6 +34,16 @@ class NewTubeGuestIntegrationTest {
         assertTrue("Continuation must supply at least one new result",
             second.hits.any { it.identityKey() !in firstKeys })
 
+        val wrongScope = runCatching { InnerTube.search("different query", null, cursor) }
+        assertTrue("A cursor may not be reused for a different query", wrongScope.exceptionOrNull() is java.io.IOException)
+        val wrongFeed = runCatching { InnerTube.guestHome(cursor) }
+        assertTrue("A search cursor may not be reused for Home", wrongFeed.exceptionOrNull() is java.io.IOException)
+
+        val videoParams = YouTubeSearchParams.build(contentType = YouTubeSearchParams.ContentType.VIDEO)
+        val filtered = InnerTube.search("NASA moon", videoParams)
+        assertTrue("NewTube video filter must return videos", filtered.hits.filterIsInstance<SearchHit.Video>().isNotEmpty())
+        assertTrue("Broad filtered search must use a NewTube cursor", NewTubeCoreBackend.owns(filtered.next))
+
         val suggestions = YouTube.searchSuggestions("NASA")
         assertTrue("Suggestions must come back with nonblank values", suggestions.any { it.isNotBlank() })
     }

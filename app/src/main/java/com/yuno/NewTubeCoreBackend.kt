@@ -32,25 +32,30 @@ internal object NewTubeCoreBackend {
     }
 
     private const val PREFIX = "newtube-core:"
-    private data class Cursor(val groups: List<MediaGroup>)
+    private data class Cursor(val scope: NewTubeSearchRouting.Scope, val groups: List<MediaGroup>)
     private val cursors = object : LinkedHashMap<String, Cursor>(32, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Cursor>?): Boolean = size > 48
     }
 
     fun owns(token: String?) = token?.startsWith(PREFIX) == true
 
-    private fun continuation(groups: List<MediaGroup>): String? {
-        val remaining = groups.filter { !it.nextPageKey.isNullOrBlank() }
+    private fun continuation(scope: NewTubeSearchRouting.Scope, groups: List<MediaGroup>): String? {
+        val remaining = groups.filter { !it.nextPageKey.isNullOrBlank() }.distinctBy { it.nextPageKey }
         if (remaining.isEmpty()) return null
         val key = PREFIX + UUID.randomUUID().toString()
-        synchronized(cursors) { cursors[key] = Cursor(remaining) }
+        synchronized(cursors) { cursors[key] = Cursor(scope, remaining) }
         return key
     }
 
-    private fun groups(query: String, token: String?): List<MediaGroup> {
-        if (token == null) return service.getSearch(query).orEmpty()
+    private fun groups(scope: NewTubeSearchRouting.Scope, token: String?): List<MediaGroup> {
+        if (token == null) {
+            val result = if (scope.options == -1) service.getSearch(scope.query)
+                         else service.getSearch(scope.query, scope.options)
+            return result ?: throw IOException("NewTube returned no search response. Try again.")
+        }
         val previous = synchronized(cursors) { cursors[token] }
             ?: throw IOException("Search page expired. Refresh and try again.")
+        if (previous.scope != scope) throw IOException("Search context changed. Refresh to continue.")
         return previous.groups.mapNotNull { group -> service.continueGroup(group) }
     }
 
@@ -81,10 +86,11 @@ internal object NewTubeCoreBackend {
         else -> video()?.let { SearchHit.Video(it, short = isShorts) }
     }
 
-    suspend fun search(query: String, token: String?): SearchPage = withContext(Dispatchers.IO) {
-        val rows = groups(query.trim(), token)
+    suspend fun search(query: String, token: String?, options: Int): SearchPage = withContext(Dispatchers.IO) {
+        val scope = NewTubeSearchRouting.Scope("search", query.trim(), options)
+        val rows = groups(scope, token)
         val hits = rows.flatMap { it.mediaItems.orEmpty() }.mapNotNull { it.hit() }.distinctBy { it.identityKey() }
-        SearchPage(hits, continuation(rows))
+        SearchPage(hits, continuation(scope, rows))
     }
 
     suspend fun suggestions(query: String): List<String> = withContext(Dispatchers.IO) {
@@ -94,8 +100,9 @@ internal object NewTubeCoreBackend {
     // Same signed-out popular-video query as the original Yuno Home, now
     // resolved by the NewTube engine. No synthetic video or account data.
     suspend fun guestHome(token: String?): FeedPage = withContext(Dispatchers.IO) {
-        val rows = groups("popular videos", token)
+        val scope = NewTubeSearchRouting.Scope("home", "popular videos", -1)
+        val rows = groups(scope, token)
         val videos = rows.flatMap { it.mediaItems.orEmpty() }.mapNotNull { it.video() }.distinctBy { it.id }
-        FeedPage(videos, continuation(rows))
+        FeedPage(videos, continuation(scope, rows))
     }
 }

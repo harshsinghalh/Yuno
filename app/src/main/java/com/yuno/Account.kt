@@ -408,6 +408,7 @@ object InnerTube {
         if (!Account.signedIn && (next == null || NewTubeCoreBackend.owns(next))) {
             return@withContext NewTubeCoreBackend.guestHome(next)
         }
+        if (NewTubeCoreBackend.owns(next)) throw IOException("Feed context changed. Refresh to continue.")
         if (!Account.signedIn) Account.ensureVisitor()
         val body = if (next != null) JSONObject().put("continuation", next)
         else JSONObject().put("query", GUEST_HOME_QUERY)
@@ -559,10 +560,11 @@ object InnerTube {
      * in [continuation]. Anonymous when signed out, the same way guest Home searches.
      */
     suspend fun search(query: String, params: String? = null, continuation: String? = null): SearchPage = withContext(Dispatchers.IO) {
-        // NewTube and Yuno continuation values are not interchangeable.
-        // Filtered and signed-in calls stay on the existing route for now.
-        if (!Account.signedIn && params.isNullOrBlank() && (continuation == null || NewTubeCoreBackend.owns(continuation))) {
-            return@withContext NewTubeCoreBackend.search(query, continuation)
+        // Only exact filter matches use NewTube. Unknown combinations and
+        // signed-in requests retain their original Yuno semantics.
+        val options = NewTubeSearchRouting.options(params)
+        if (!Account.signedIn && options != null && (continuation == null || NewTubeCoreBackend.owns(continuation))) {
+            return@withContext NewTubeCoreBackend.search(query, continuation, options)
         }
         if (NewTubeCoreBackend.owns(continuation)) throw IOException("Search context changed. Refresh to continue.")
         val body = if (continuation != null) JSONObject().put("continuation", continuation)
