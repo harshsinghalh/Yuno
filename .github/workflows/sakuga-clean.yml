@@ -25,7 +25,8 @@ jobs:
       - name: Provision Android SDK 37
         run: |
           set -e
-          TOOL="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+          TOOL="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$TOOL" ]; then TOOL="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"; fi
           if [ -z "$TOOL" ]; then
             curl -fLsS "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip
             mkdir -p "$ANDROID_HOME/cmdline-tools/latest" /tmp/android-cmdtools
@@ -34,7 +35,7 @@ jobs:
             TOOL="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           fi
           yes | "$TOOL" --licenses >/dev/null || true
-          "$TOOL" --channel=3 "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+          "$TOOL" --channel=3 "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
       - name: Fetch exact NewTube engine revisions
         run: bash scripts/fetch-newtube-engine.sh
       - name: Compile and test native Yuno
