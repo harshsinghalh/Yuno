@@ -38,7 +38,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Native appearance settings. No WebView, account access or additional permissions. */
-internal object SakugaDesign {
+object SakugaDesign {
     enum class Effect(val title: String, val detail: String) {
         Impact("Button impacts", "Cel wedges and cloud puffs on activation"),
         Seek("Seek effects", "Directional speed lines on video seek"),
