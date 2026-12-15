@@ -24,6 +24,7 @@ class YunoApplication : Application(), ImageLoaderFactory {
         ChannelColorSetting.init(this)
         LiquidGlassSetting.init(this)
         SakugaDesign.init(this)
+        NewTubeCoreBackend.init(this)
         Onboarding.init(this)
         QualityPreference.init(this)
         PlaybackSpeed.init(this)

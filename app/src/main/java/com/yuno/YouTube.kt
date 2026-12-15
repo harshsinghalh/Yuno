@@ -188,6 +188,7 @@ object YouTube {
     suspend fun searchSuggestions(query: String): List<String> = withContext(Dispatchers.IO) {
         val q = query.trim()
         if (q.isEmpty()) emptyList()
+        else if (!Account.signedIn) NewTubeCoreBackend.suggestions(q)
         else service.suggestionExtractor.suggestionList(q)
     }
 

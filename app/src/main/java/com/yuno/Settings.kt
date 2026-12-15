@@ -397,6 +397,9 @@ private fun ShortsBody(search: SettingsSearch) {
 @Composable
 private fun AppearanceBody(search: SettingsSearch) {
     SearchableSettingsGroup(search, header = stringResource(R.string.ui_appearance)) {
+        row("Backend preview", "NewTube Core", "Guest search, suggestions and Home") {
+            Text("NewTube Core preview: guest feed and unfiltered search. Playback, filters and signed-in features still use Yuno.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
+        }
         val modeTitle = stringResource(R.string.settings_mode)
         row(modeTitle, stringResource(R.string.ui_mode_system), stringResource(R.string.ui_mode_light), stringResource(R.string.ui_mode_dark)) {
             ChoiceRow(

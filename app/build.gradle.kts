@@ -1,19 +1,18 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.yuno"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.yuno.sakuga"
+        applicationId = "com.yuno.sakuga.newtube"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.2.0-sakuga-motion-v3-preview"
+        versionCode = 8
+        versionName = "1.2.0-newtube-core-preview"
         buildConfigField("String", "GITHUB_RELEASES_REPO", "\"harshsinghalh/Yuno\"")
     }
 
@@ -41,12 +40,6 @@ android {
         // NewPipeExtractor uses java.nio / java.time APIs that need desugaring below API 33.
         isCoreLibraryDesugaringEnabled = true
     }
-    kotlinOptions {
-        jvmTarget = "17"
-        // The SF Symbols artifact is built with a newer Kotlin than this project;
-        // its generated ImageVector data uses nothing this compiler can't read.
-        freeCompilerArgs += "-Xskip-metadata-version-check"
-    }
     buildFeatures { compose = true; buildConfig = true }
 
     packaging {
@@ -58,7 +51,18 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        freeCompilerArgs.add("-Xskip-metadata-version-check")
+    }
+}
+
 dependencies {
+    implementation(project(":youtubeapi"))
+    implementation(project(":mediaserviceinterfaces"))
+    implementation(project(":sharedutils"))
+    implementation("io.reactivex.rxjava3:rxjava:3.1.12")
     val composeBom = platform("androidx.compose:compose-bom:2024.09.03")
     val media3 = "1.10.1"
 

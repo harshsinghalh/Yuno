@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p smoke-results
-pkg="com.yuno.sakuga"
-apk="dist/Yuno-Sakuga-Clean.apk"
+pkg="com.yuno.sakuga.newtube"
+apk="dist/Yuno-NewTube-Core.apk"
 test -s "$apk"
 adb wait-for-device
 for i in $(seq 1 60); do
@@ -47,7 +47,7 @@ for n in nodes:
 else:
     for n in nodes:
         a=n.attrib
-        if a.get("package")=="com.yuno.sakuga" and a.get("text")=="Skip":
+        if a.get("package")=="com.yuno.sakuga.newtube" and a.get("text")=="Skip":
             print("skip", point(a)); break
 PY
 )"
@@ -63,9 +63,9 @@ PY
   # this Android image. Use the full dump and the resumed activity.
   adb shell dumpsys window > smoke-results/windows.txt || true
   adb shell dumpsys activity activities > smoke-results/activities.txt || true
-  if { grep -Eq 'mCurrentFocus.*com\.yuno\.sakuga/com\.yuno\.MainActivity' smoke-results/windows.txt ||
-       grep -Eq '(topResumedActivity|mResumedActivity).*com\.yuno\.sakuga/com\.yuno\.MainActivity' smoke-results/activities.txt; } &&
-     grep -q 'package="com.yuno.sakuga"' smoke-results/ui.xml &&
+  if { grep -Eq 'mCurrentFocus.*com\.yuno\.sakuga\.newtube/com\.yuno\.MainActivity' smoke-results/windows.txt ||
+       grep -Eq '(topResumedActivity|mResumedActivity).*com\.yuno\.sakuga\.newtube/com\.yuno\.MainActivity' smoke-results/activities.txt; } &&
+     grep -q 'package="com.yuno.sakuga.newtube"' smoke-results/ui.xml &&
      grep -Eq '(text|content-desc)="(Home|Library|Shorts|Subscriptions)"' smoke-results/ui.xml &&
      ! grep -Eiq "isn.t responding|Application Not Responding|has stopped|keeps stopping" smoke-results/ui.xml; then
     ready=1
@@ -78,7 +78,7 @@ if [[ "$ready" != 1 || -z "$pid" ]]; then
   echo "FAIL: first-run flow did not reach responsive Yuno navigation" | tee smoke-results/result.txt
   exit 1
 fi
-if grep -E 'FATAL EXCEPTION|ANR in com\.yuno\.sakuga|ANR in com\.android\.systemui|Process: com\.yuno\.sakuga,' smoke-results/logcat.txt > smoke-results/fatal.txt; then
+if grep -E 'FATAL EXCEPTION|ANR in com\.yuno\.sakuga\.newtube|ANR in com\.android\.systemui|Process: com\.yuno\.sakuga\.newtube,' smoke-results/logcat.txt > smoke-results/fatal.txt; then
   cat smoke-results/fatal.txt
   exit 1
 fi
