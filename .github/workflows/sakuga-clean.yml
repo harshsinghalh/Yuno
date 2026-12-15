@@ -1,0 +1,87 @@
+name: Yuno Sakuga clean APK
+on:
+  push:
+    branches: [rebuild/sakuga-clean-20261215]
+  workflow_dispatch:
+concurrency:
+  group: sakuga-clean-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          validate-wrappers: false
+      - name: Provision Android SDK 36
+        run: |
+          set -e
+          TOOL="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+          if [ -z "$TOOL" ]; then
+            curl -fLsS "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip
+            mkdir -p "$ANDROID_HOME/cmdline-tools/latest" /tmp/android-cmdtools
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/android-cmdtools
+            cp -a /tmp/android-cmdtools/cmdline-tools/. "$ANDROID_HOME/cmdline-tools/latest/"
+            TOOL="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          yes | "$TOOL" --licenses >/dev/null || true
+          "$TOOL" --channel=3 "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+      - name: Compile and test native Yuno
+        run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace --console=plain
+      - name: Verify and stage signed APK
+        run: |
+          set -e
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Yuno-Sakuga-Clean.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/Yuno-Sakuga-Clean.apk
+          sha256sum dist/Yuno-Sakuga-Clean.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yuno-Sakuga-Clean-APK
+          path: dist/Yuno-Sakuga-Clean.apk
+          if-no-files-found: error
+          retention-days: 14
+  smoke:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Yuno-Sakuga-Clean-APK
+          path: dist
+      - name: Enable KVM
+        run: |
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Launch APK on Android 13
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_4
+          cores: 2
+          ram-size: 3072M
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: false
+          emulator-boot-timeout: 900
+          script: bash scripts/smoke-sakuga-clean.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Yuno-Sakuga-Clean-Android13-evidence
+          path: smoke-results/
+          if-no-files-found: warn
