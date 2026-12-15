@@ -102,7 +102,7 @@ internal fun tabLabelStyle(): TextStyle =
 /** How far the selection pill stretches along its travel. */
 private const val PillStretch = 0.16f
 private const val PillSquash = 0.5f
-internal val GlassSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 320f)
+internal val GlassSpring = spring<Float>(dampingRatio = 0.74f, stiffness = 450f)
 
 /**
  * Floating capsule: full width minus gutters, every tab showing its label.
@@ -186,13 +186,14 @@ private fun GlassTabRow(
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
     val density = LocalDensity.current
-    val shown = Tab.entries.filter { it != Tab.Shorts || ShortsSetting.enabled }
+    val shown = TabLayoutSetting.ordered().filter { it != Tab.Shorts || ShortsSetting.enabled }
     val selectedIndex = shown.indexOf(selected).coerceAtLeast(0)
-    val glassSpec: AnimationSpec<Float> = if (reduced) snap() else GlassSpring
+    val glassSpec: AnimationSpec<Float> = if (reduced) snap() else if (SakugaAppearance.effectsEnabled) spring(dampingRatio=.643f, stiffness=320f) else GlassSpring
     val glassOn = LocalLiquidGlassEnabled.current
     val glassTint = if (glassOn) glassContentColor() else c.onSurfaceVariant
-    val selectedTint = if (glassOn) glassTint else c.primary
-    val pillFill = if (glassOn) glassIndicatorColor() else c.primary.copy(alpha = 0.14f)
+    val ink = SakugaAppearance.style == SakugaAppearance.Style.Original && !glassOn
+    val selectedTint = if (ink) Color(0xFF1D1A4A) else if (glassOn) glassTint else c.primary
+    val pillFill = if (ink) Color(0xFFFDFBFF) else if (glassOn) glassIndicatorColor() else c.primary.copy(alpha = 0.14f)
 
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var lastHapticTab by remember { mutableIntStateOf(selectedIndex) }
@@ -227,7 +228,8 @@ private fun GlassTabRow(
                         scaleX = 1f + lag * PillStretch
                         scaleY = 1f - lag * PillStretch * PillSquash
                     }
-                    .background(pillFill, RoundedCornerShape(percent = 50)),
+                    .background(pillFill, RoundedCornerShape(percent = 50))
+                    .then(if (ink) Modifier.border(1.4.dp, Color(0xFF1D1A4A), RoundedCornerShape(percent = 50)) else Modifier),
             )
         }
         Row(
@@ -322,6 +324,14 @@ private fun GlassTabRow(
                 }
             }
         }
+        SakugaTabLandingFx(
+            selected = selectedIndex,
+            target = androidx.compose.ui.geometry.Offset(selectedIndex * tabStepPx + tabWidthPx/2f, rowSize.height/2f),
+            cellWidthPx = tabWidthPx,
+            cellHeightPx = rowSize.height.toFloat(),
+            center = { androidx.compose.ui.geometry.Offset(animatedPillOffset + tabWidthPx/2f, rowSize.height/2f) },
+            modifier = Modifier.matchParentSize(),
+        )
     }
 }
 

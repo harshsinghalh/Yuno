@@ -2,11 +2,14 @@ package com.yuno
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.activity.compose.BackHandler
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -30,9 +34,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroidSize
@@ -42,6 +48,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -81,6 +88,8 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -96,6 +105,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -114,6 +124,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -134,6 +145,7 @@ import kotlin.math.max
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 import com.yuno.icons.SfIcons
 
 /**
@@ -165,8 +177,8 @@ fun VideoContent(
     BackHandler(enabled = drop != null) { drop = null }
     var touchedAt by remember { mutableLongStateOf(0L) }
     fun touched() { touchedAt = System.nanoTime() }
-    LaunchedEffect(controlsVisible, state.isPlaying, touchedAt) {
-        if (controlsVisible && state.isPlaying) {
+    LaunchedEffect(controlsVisible, state.isPlaying, touchedAt, drop) {
+        if (controlsVisible && state.isPlaying && drop == null) {
             delay(Motion.ControlsHideMs)
             controlsVisible = false
         }
@@ -220,6 +232,8 @@ fun VideoContent(
     val view = LocalView.current
     val currentView by rememberUpdatedState(view)
     val fullscreenControlsScrub = fullscreen && !portraitEdgeScrub
+    val cinematicCompact = fullscreen && LocalConfiguration.current.screenHeightDp < 440
+    val cinematicRailHeight = if (cinematicCompact) 92.dp else 114.dp
     val scrubbing = state.scrubDragging
     val scrubPreviewMs = state.scrubPreviewMs
     val zoomTarget = if (fullscreen && state.zoomedToFill) 1f else 0f
@@ -531,7 +545,11 @@ fun VideoContent(
                     ),
                 ),
             )
-            // Skipii's on-video controls: tonal tiles, seek step from Settings, cards in fullscreen.
+            // Euthopiar-inspired cinema mode: protect the picture and put utilities in
+            // a compact bottom rail, never over the seek/play gesture zones.
+            if (fullscreen) {
+                CinematicRail(cinematicRailHeight)
+            }
             val tool = if (fullscreen) 40.dp else 36.dp
             val inset = if (fullscreen) Modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = 12.dp, vertical = 8.dp) else Modifier
             val dropAnchors = remember { arrayOfNulls<LayoutCoordinates>(4) }
@@ -546,6 +564,7 @@ fun VideoContent(
                 drop = if (drop == kind) null else kind
                 return true
             }
+            val stickySpeed = PlaybackSpeed.remember && !PlaybackSpeed.isNormal(state.speed)
             Box(Modifier.fillMaxSize().then(inset).onGloballyPositioned { dropAnchors[0] = it }) {
                 Row(
                     Modifier.align(Alignment.TopStart).fillMaxWidth().padding(10.dp),
@@ -553,6 +572,9 @@ fun VideoContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (fullscreen) {
+                        OverlayTile("Back to player", enabled, tool, onClick = onToggleFullscreen) { ink ->
+                            Icon(Icons.Rounded.ArrowBack, null, tint = ink, modifier = Modifier.size(21.dp))
+                        }
                         Text(
                             state.current?.title.orEmpty(),
                             color = Color.White,
@@ -565,7 +587,7 @@ fun VideoContent(
                     } else {
                         Spacer(Modifier.weight(1f))
                     }
-                    val stickySpeed = PlaybackSpeed.remember && !PlaybackSpeed.isNormal(state.speed)
+                    if (!fullscreen) {
                     OverlayPill(
                         PlaybackSpeed.label(state.speed) + "×", stringResource(R.string.video_playback_speed), enabled, tool, filled = stickySpeed,
                         modifier = Modifier.onGloballyPositioned { dropAnchors[2] = it },
@@ -593,35 +615,46 @@ fun VideoContent(
                             if (!toggleDrop(DropKind.Quality, 1)) state.sheet = PlayerSheet.Quality
                         }
                     }
+                    }
                     if (pip?.supported == true) {
                         OverlayTile(stringResource(R.string.video_pip), enabled, tool, onClick = {
                             controlsVisible = false
                             if (!pip.enter(state.videoAspect)) state.actionMessage = str(R.string.video_pip_off)
                         }) { ink -> Icon(Icons.Rounded.PictureInPictureAlt, null, tint = ink, modifier = Modifier.size(tool * 0.5f)) }
                     }
+                    if (fullscreen) {
+                        OverlayTile(stringResource(R.string.video_exit_fullscreen), enabled, tool, onClick = onToggleFullscreen) { ink ->
+                            Icon(Icons.Rounded.FullscreenExit, null, tint = ink, modifier = Modifier.size(21.dp))
+                        }
+                    }
                 }
-                val seek = if (fullscreen) 60.dp else 51.dp
+                val seek = if (fullscreen) 48.dp else 51.dp
                 val canSeek = enabled && (!state.live || state.liveDvr)
                 Row(
                     modifier = Modifier.align(Alignment.Center),
-                    horizontalArrangement = Arrangement.spacedBy(if (fullscreen) 32.dp else 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (fullscreen) 10.dp else 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OverlaySeek(-1, canSeek, seek) { touched(); state.seekBy(-SeekStep.ms) }
+                    OverlaySeek(-1, canSeek, seek, cinematic = fullscreen) { touched(); state.seekBy(-SeekStep.ms) }
                     OverlayPlay(
                         playing = state.isPlaying,
                         buffering = state.isBuffering || (state.loading && state.details == null),
-                        size = if (fullscreen) 78.dp else 66.dp,
+                        size = if (fullscreen) 56.dp else 66.dp,
+                        cinematic = fullscreen,
                         enabled = enabled,
                     ) { touched(); state.togglePlay() }
-                    OverlaySeek(1, canSeek, seek) { touched(); state.seekBy(SeekStep.ms) }
+                    OverlaySeek(1, canSeek, seek, cinematic = fullscreen) { touched(); state.seekBy(SeekStep.ms) }
                 }
                 Column(
                     Modifier.align(Alignment.BottomStart).fillMaxWidth()
                         .padding(
-                            start = 14.dp,
-                            end = 8.dp,
-                            bottom = EdgeScrubTimeRowBottomPad + if (fullscreenControlsScrub) FullscreenControlsLift else 0.dp,
+                            start = if (fullscreen) 34.dp else 14.dp,
+                            end = if (fullscreen) 34.dp else 8.dp,
+                            bottom = if (fullscreenControlsScrub) {
+                                if (cinematicCompact) 75.dp else 94.dp
+                            } else {
+                                EdgeScrubTimeRowBottomPad
+                            },
                         ),
                 ) {
                     val shownMs = state.scrubPreviewMs ?: state.positionMs
@@ -651,17 +684,72 @@ fun VideoContent(
                         state.askSegment?.let { segment ->
                             SkipSegmentPill(segment, enabled = true) { touched(); state.skipSegment(segment) }
                         }
-                        if (state.queue.isNotEmpty()) {
-                            OverlayTile(stringResource(R.string.video_next), enabled, 34.dp, onClick = { touched(); state.playNextUp() }) { ink ->
-                                Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(20.dp))
+                        if (!fullscreen) {
+                            if (state.queue.isNotEmpty()) {
+                                OverlayTile(stringResource(R.string.video_next), enabled, 34.dp, onClick = { touched(); state.playNextUp() }) { ink ->
+                                    Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(20.dp))
+                                }
                             }
-                        }
-                        OverlayTile(stringResource(if (fullscreen) R.string.video_exit_fullscreen else R.string.video_fullscreen), enabled, 34.dp, onClick = onToggleFullscreen) { ink ->
-                            Icon(if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, null, tint = ink, modifier = Modifier.size(21.dp))
+                            OverlayTile(stringResource(R.string.video_fullscreen), enabled, 34.dp, onClick = onToggleFullscreen) { ink ->
+                                Icon(Icons.Rounded.Fullscreen, null, tint = ink, modifier = Modifier.size(21.dp))
+                            }
                         }
                     }
                 }
                 if (fullscreen) {
+                    val chip = if (cinematicCompact) 32.dp else 36.dp
+                    val glass = LocalLiquidGlassEnabled.current
+                    val capsuleColor = if (glass) Color(0xB4233048) else Color(0xF2F7F6FF)
+                    Row(
+                        Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                            .padding(start = 29.dp, end = 29.dp, bottom = 16.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (state.details?.chapters?.isNotEmpty() == true) {
+                            OverlayPill("Chapters", "Chapters", enabled, chip, tile = capsuleColor) {
+                                touched()
+                                // The existing chapter sheet belongs to PlayerScreen; return to
+                                // portrait first instead of creating a second, unsynchronized sheet.
+                                onToggleFullscreen()
+                                state.sheet = PlayerSheet.Chapters
+                            }
+                        }
+                        if (state.captions.tracks.isNotEmpty()) {
+                            OverlayPill("Subtitles", stringResource(R.string.video_captions), enabled, chip,
+                                filled = state.captions.on, tile = capsuleColor,
+                                modifier = Modifier.onGloballyPositioned { dropAnchors[3] = it },
+                            ) {
+                                touched()
+                                state.captions.turn(true)
+                                toggleDrop(DropKind.Captions, 3)
+                            }
+                        }
+                        OverlayPill(
+                            PlaybackSpeed.label(state.speed) + "×", stringResource(R.string.video_playback_speed),
+                            enabled, chip, filled = stickySpeed, tile = capsuleColor,
+                            modifier = Modifier.onGloballyPositioned { dropAnchors[2] = it },
+                        ) {
+                            touched()
+                            toggleDrop(DropKind.Speed, 2)
+                        }
+                        (state.decodedHeight?.let { "${it}p" } ?: state.details?.quality)?.let { quality ->
+                            OverlayPill(quality, stringResource(R.string.video_quality), enabled, chip,
+                                tile = capsuleColor,
+                                modifier = Modifier.onGloballyPositioned { dropAnchors[1] = it },
+                            ) {
+                                touched()
+                                toggleDrop(DropKind.Quality, 1)
+                            }
+                        }
+                        if (state.queue.isNotEmpty()) {
+                            OverlayPill("Next", stringResource(R.string.video_next), enabled, chip, tile = capsuleColor) {
+                                touched()
+                                state.playNextUp()
+                            }
+                        }
+                    }
                     QualityDrop(state, drop == DropKind.Quality, dropAnchor, dropRoom, onClose = { drop = null })
                     SpeedDrop(state, drop == DropKind.Speed, dropAnchor, dropRoom, onClose = { drop = null })
                     CaptionsDrop(state, drop == DropKind.Captions, dropAnchor, dropRoom, onClose = { drop = null })
@@ -686,7 +774,7 @@ fun VideoContent(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .fullscreenControlsHorizontalInsets()
-                    .padding(bottom = FullscreenScrubBottomPad + FullscreenControlsLift)
+                    .padding(bottom = if (cinematicCompact) 53.dp else 72.dp)
                     .height(FullscreenScrubTouchHeight)
                     .graphicsLayer { alpha = scrubFade }
                 else -> Modifier
@@ -707,7 +795,7 @@ fun VideoContent(
                 edgeToEdge = portraitEdgeScrub,
                 tapToSeek = false,
                 edgeTouchPadAbove = EdgeScrubTouchPadAbove,
-                trackHeight = if (fullscreenControlsScrub) FullscreenScrubTrackHeight else 4.dp,
+                trackHeight = if (fullscreenControlsScrub) 3.dp else 4.dp,
                 touchHeight = when {
                     portraitEdgeScrub -> EdgeScrubTouchHeight
                     fullscreenControlsScrub -> FullscreenScrubTouchHeight
@@ -734,7 +822,7 @@ fun VideoContent(
                     )
                     .padding(
                         bottom = if (fullscreenControlsScrub) {
-                            FullscreenTimeRowBottomFromEdge
+                            if (cinematicCompact) 75.dp else 94.dp
                         } else {
                             EdgeScrubTimeRowBottomPad
                         },
@@ -1097,16 +1185,44 @@ private fun OverlayTile(
 ) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
+    val original = SakugaAppearance.style == SakugaAppearance.Style.Original
+    val surface = if (original && !filled && tile == c.surfaceVariant) Color(0xFFF9F8FF) else tile
+    val ink = if (filled) c.onPrimary else if (surface.luminance() > 0.68f) Color(0xFF292044) else c.onSurface
     Box(
         modifier
             .squishOn(filled)
             .size(size)
             .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
             .clip(CircleShape)
-            .background(if (filled) c.primary else tile)
+            .background(if (filled) c.primary else surface)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { content(if (filled) c.onPrimary else c.onSurface) }
+    ) { content(ink) }
+}
+
+/**
+ * Image-first fullscreen rail derived from the Euthopiar Cinema / Colour Glass
+ * references. Deliberately no realtime video blur: TextureView frame sampling
+ * costs GPU time and can render black on ColorOS 13. Compose's thin translucent
+ * highlights create the glass silhouette without compromising Media3 playback.
+ */
+@Composable
+private fun BoxScope.CinematicRail(height: Dp) {
+    val colourGlass = LocalLiquidGlassEnabled.current
+    val shape = RoundedCornerShape(22.dp)
+    val fill = if (colourGlass) {
+        Brush.verticalGradient(listOf(Color(0xA81A2D49), Color(0xC2141C2D)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xC41A202D), Color(0xE3121927)))
+    }
+    Box(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .height(height)
+            .clip(shape)
+            .background(fill, shape)
+            .border(0.8.dp, Color.White.copy(alpha = if (colourGlass) 0.32f else 0.24f), shape),
+    )
 }
 
 /** A worded control on the video (speed, quality): a capsule [height] tall, otherwise [OverlayTile]'s look. */
@@ -1139,6 +1255,8 @@ private fun OverlayPill(
 ) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
+    val original = SakugaAppearance.style == SakugaAppearance.Style.Original
+    val surface = if (original && !filled && tile == c.surfaceVariant) Color(0xFFF9F8FF) else tile
     Box(
         modifier
             .squishOn(filled)
@@ -1146,64 +1264,126 @@ private fun OverlayPill(
             .widthIn(min = height)
             .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
             .clip(CircleShape)
-            .background(if (filled) c.primary else tile)
+            .background(if (filled) c.primary else surface)
             .padding(horizontal = 11.dp)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (filled) c.onPrimary else c.onSurface, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(
+            label,
+            color = when {
+                filled -> c.onPrimary
+                surface.luminance() > 0.68f -> Color(0xFF252144)
+                else -> c.onSurface
+            },
+            fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+        )
     }
 }
 
 /** −10 / +10 on the video, as on the pill: the arrow kicks the way it seeks. */
 @Composable
-private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = MaterialTheme.colorScheme.surfaceVariant, onSeek: () -> Unit) {
+private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = MaterialTheme.colorScheme.surfaceVariant, cinematic: Boolean = false, onSeek: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val reduced = rememberReducedMotion()
     val spin = remember { Animatable(0f) }
+    val skin = SakugaAppearance.style
+    val shape = if (cinematic) RoundedCornerShape(13.dp) else CircleShape
+    val glass = skin == SakugaAppearance.Style.Glass
     Box(
         Modifier
             .size(size)
-            .pressable(enabled = enabled) {
+            .then(
+                if (cinematic && !glass) {
+                    Modifier.shadow(5.dp, shape, ambientColor = Color(0xFF9D87EC), spotColor = Color(0xFF9D87EC))
+                } else Modifier
+            )
+            .pressable(enabled = enabled, fxKind = if (side > 0) SakugaFxKind.SeekForward else SakugaFxKind.SeekBack) {
                 view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                 onSeek()
                 if (!reduced) scope.launch { spin.animateTo(0f, keyframes { durationMillis = 420; side * 50f at 150 }) }
             }
-            .clip(CircleShape)
-            .background(tile),
+            .clip(shape)
+            .background(if (cinematic) {
+                if (glass) Color(0x8832456B) else Color(0xFFF9F8FF)
+            } else tile)
+            .then(if (cinematic) Modifier.border(if (glass) 0.8.dp else 1.4.dp, if (glass) Color(0x70C5B8FA) else Color(0xFF2B234C), shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            seekIcon(forward = side > 0),
-            contentDescription = seekLabel(side),
-            tint = c.onSurface,
-            modifier = Modifier.size(size * 0.51f).graphicsLayer { rotationZ = spin.value },
-        )
+        val ink = if (cinematic) {
+            if (SakugaAppearance.style == SakugaAppearance.Style.Glass) Color.White else Color(0xFF242043)
+        } else c.onSurface
+        if (cinematic) {
+            Text(
+                if (side < 0) "−10" else "+10",
+                color = ink,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.graphicsLayer { rotationZ = spin.value },
+            )
+        } else {
+            Icon(
+                seekIcon(forward = side > 0),
+                contentDescription = seekLabel(side),
+                tint = ink,
+                modifier = Modifier.size(size * 0.51f).graphicsLayer { rotationZ = spin.value },
+            )
+        }
     }
 }
 
 /** Play / pause on the video: a full-primary circle [size] across (Derek, 2026-10-31); a spinner while loading. */
 @Composable
-private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled: Boolean, onClick: () -> Unit) {
+private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled: Boolean, cinematic: Boolean = false, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
+    val shape = if (cinematic) RoundedCornerShape(16.dp) else CircleShape
+    val glass = SakugaAppearance.style == SakugaAppearance.Style.Glass
     Box(
         Modifier
-            .size(size)
-            .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
-            .clip(CircleShape)
-            .background(c.primary),
+            .then(if (cinematic) Modifier.width(136.dp).height(size) else Modifier.size(size))
+            .then(if (cinematic && !glass) Modifier.shadow(6.dp, shape, ambientColor = Color(0xFF9D87EC), spotColor = Color(0xFF9D87EC)) else Modifier)
+            .pressable(enabled = enabled, fxKind = SakugaFxKind.Impact) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
+            .clip(shape)
+            .background(if (cinematic) {
+                if (glass) Color(0x99384D7A) else Color(0xFFF9F8FF)
+            } else c.primary)
+            .then(if (cinematic) Modifier.border(if (glass) 1.dp else 1.5.dp, if (glass) Color(0x94B5A6FA) else Color(0xFF2B234C), shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
+        val ink = if (cinematic) {
+            if (LocalLiquidGlassEnabled.current) Color.White else Color(0xFF242043)
+        } else c.onPrimary
         if (buffering) {
-            CircularProgressIndicator(color = c.onPrimary, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
+            CircularProgressIndicator(color = ink, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
+        } else if (cinematic) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    stringResource(if (playing) R.string.video_pause else R.string.video_play),
+                    tint = ink,
+                    modifier = Modifier.size(21.dp).squishOn(playing),
+                )
+                Text(
+                    if (playing) "PAUSE" else "PLAY",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontStyle = FontStyle.Italic,
+                    fontSize = 15.sp,
+                    color = ink,
+                )
+            }
         } else {
             Icon(
                 if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 stringResource(if (playing) R.string.video_pause else R.string.video_play),
-                tint = c.onPrimary,
+                tint = ink,
                 modifier = Modifier.size(size * 0.46f).squishOn(playing),
             )
         }
@@ -1237,8 +1417,9 @@ private fun BoxScope.CaptionsDrop(state: PlayerState, open: Boolean, anchor: Rec
             cap.turn(false)
             scope.launch { delay(420); currentClose() }
         }
-        options.forEach { option ->
+        options.forEachIndexed { i, option ->
             DropRow(
+                order = i + 1,
                 title = option.title,
                 tag = when {
                     option.choice.translateTo == null -> if (option.choice.track.auto) stringResource(R.string.video_captions_tag_auto) else null
@@ -1271,8 +1452,9 @@ private fun BoxScope.QualityDrop(state: PlayerState, open: Boolean, anchor: Rect
     var picked by remember { mutableStateOf(QualityPreference.height) }
     OverlayDrop(open, shown, anchor, boxHeight, stringResource(R.string.video_drop_quality), openAt = { rows.indexOf(picked) }, onClose = onClose) { scope ->
         val playing = state.decodedHeight?.let { "${it}p" } ?: details.quality
-        rows.forEach { h ->
+        rows.forEachIndexed { i, h ->
             DropRow(
+                order = i,
                 title = if (h == null) stringResource(R.string.video_quality_auto) else "${h}p",
                 tag = if (h == null) playing else qualityTag(h),
                 selected = picked == h,
@@ -1304,8 +1486,9 @@ private fun BoxScope.SpeedDrop(state: PlayerState, open: Boolean, anchor: Rect, 
     }
     fun same(a: Float, b: Float) = abs(a - b) < PlaybackSpeed.STEP / 2
     OverlayDrop(open, shown, anchor, boxHeight, stringResource(R.string.video_drop_speed), openAt = { rows.indexOfFirst { same(it, picked) } }, onClose = onClose) { scope ->
-        rows.forEach { s ->
+        rows.forEachIndexed { i, s ->
             DropRow(
+                order = i,
                 title = PlaybackSpeed.label(s) + "×",
                 tag = when {
                     PlaybackSpeed.isNormal(s) -> stringResource(R.string.video_speed_normal)
@@ -1321,7 +1504,7 @@ private fun BoxScope.SpeedDrop(state: PlayerState, open: Boolean, anchor: Rect, 
             }
         }
         Spacer(Modifier.height(5.dp))
-        DropRow(title = stringResource(R.string.video_speed_every_video), tag = null, selected = PlaybackSpeed.remember) { if (open) state.toggleRememberSpeed() }
+        DropRow(title = stringResource(R.string.video_speed_every_video), tag = null, selected = PlaybackSpeed.remember, order = rows.size) { if (open) state.toggleRememberSpeed() }
     }
 }
 
@@ -1338,9 +1521,11 @@ private val SpeedPresets = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f,
 @Composable
 private fun dropShown(open: Boolean): Float {
     val reduced = rememberReducedMotion()
+    val native = SakugaAppearance.effectsEnabled && !reduced
     val shown by animateFloatAsState(
         targetValue = if (open) 1f else 0f,
-        animationSpec = if (reduced) tween(0) else if (open) tween(420, easing = Motion.Pop) else tween(220, easing = Motion.Exit),
+        animationSpec = if (reduced) tween(0) else if (open) tween(420, easing = Motion.Pop)
+                        else if (native) tween(650, easing = LinearEasing) else tween(220, easing = Motion.Exit),
         label = "overlayDrop",
     )
     return shown
@@ -1376,77 +1561,139 @@ private fun BoxScope.OverlayDrop(
     val density = LocalDensity.current
     val gap = with(density) { 8.dp.toPx() }
     val width = with(density) { DropWidth.toPx() }
-    // Never over the time row and scrubber.
-    val room = with(density) { (boxHeight - anchor.bottom - gap).toDp() } - DropBottomReserve
+    val reserve = with(density) { DropBottomReserve.toPx() }
+    val safe = with(density) { 8.dp.toPx() }
+    val belowPx = (boxHeight - anchor.bottom - gap - reserve).coerceAtLeast(0f)
+    val abovePx = (anchor.top - gap - safe).coerceAtLeast(0f)
+    // The cinema controls now live in the bottom rail. A downward-only popup
+    // was mostly outside the video; choose the roomier side and bound it.
+    val above = abovePx > belowPx && belowPx < with(density) { 150.dp.toPx() }
+    val availablePx = (if (above) abovePx else belowPx).coerceAtLeast(with(density) { 48.dp.toPx() })
+    val room = with(density) { availablePx.toDp() }
+    val left = (anchor.right - width).coerceAtLeast(0f)
+    var measuredHeight by remember { mutableIntStateOf(0) }
+    val placedHeight = if (measuredHeight > 0) measuredHeight.toFloat() else availablePx
+    val topY = (if (above) anchor.top - gap - placedHeight else anchor.bottom + gap)
+        .coerceIn(safe.coerceAtMost((boxHeight - placedHeight).coerceAtLeast(0f)),
+            (boxHeight - placedHeight).coerceAtLeast(0f))
+    val native = SakugaAppearance.effectsEnabled && !rememberReducedMotion()
+    val glass = SakugaAppearance.style == SakugaAppearance.Style.Glass
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
+    val menuSpring = remember { Animatable(if (native) 0f else 1f) }
+    LaunchedEffect(open, native) {
+        if (open && native) {
+            menuSpring.snapTo(0f)
+            delay(140)
+            menuSpring.snapTo(.62f)
+            menuSpring.animateTo(1f, spring(dampingRatio=.439f, stiffness=420f))
+        } else menuSpring.snapTo(if (open) 1f else 0f)
+    }
     LaunchedEffect(Unit) {
-        // Open scrolled to the chosen row, centred when the list scrolls.
         withFrameNanos { }
         val index = openAt().coerceAtLeast(0)
         val row = with(density) { (DropRowHeight + DropRowGap).toPx() }
         val top = with(density) { DropHeaderHeight.toPx() } + index * row
         scroll.scrollTo((top - (scroll.viewportSize - row) / 2f).roundToInt().coerceAtLeast(0))
     }
+    if (native) SakugaSelectSeamFx(anchor, above, open, Modifier.fillMaxSize())
+    val menuShape = RoundedCornerShape(16.dp)
     Column(
         Modifier
-            .offset { IntOffset((anchor.right - width).roundToInt(), (anchor.bottom + gap).roundToInt()) }
+            .offset { IntOffset(left.roundToInt(), topY.roundToInt()) }
             .width(DropWidth)
-            .heightIn(max = room.coerceAtLeast(DropHeaderHeight + DropRowHeight * 2))
+            .heightIn(max = room)
+            .onSizeChanged { measuredHeight = it.height }
             .graphicsLayer {
-                val s = 0.4f + 0.6f * shown
-                scaleX = s
-                scaleY = s
-                alpha = (shown * 3f).coerceIn(0f, 1f)
-                // Grows out of the pill, from under its middle.
-                transformOrigin = TransformOrigin(1f - anchor.width / 2f / size.width, -10.dp.toPx() / size.height)
-                shape = RoundedCornerShape(22.dp)
+                val s = if (native && open) menuSpring.value else if (native) .92f + .08f * shown else .4f + .6f * shown
+                scaleX = if (native && open) 1f else s
+                scaleY = s.coerceAtLeast(.01f)
+                alpha = if (native && open) (menuSpring.value * 3f).coerceIn(0f,1f)
+                        else if (native) (shown * 3f - 2f).coerceIn(0f,1f) else (shown * 3f).coerceIn(0f,1f)
+                transformOrigin = TransformOrigin(
+                    ((anchor.center.x - left) / size.width.coerceAtLeast(1f)).coerceIn(0f,1f),
+                    if (above) 1f else 0f,
+                )
+                this.shape = menuShape
                 clip = true
             }
-            .background(Color(0xFF121216).copy(alpha = 0.72f))
+            .background(if (glass) Color(0xDF14263F) else Color(0xFFFDFBFF))
+            .border(if (glass) 1.dp else 1.8.dp, if (glass) Color(0x90C7BFFF) else Color(0xFF1D1A4A), menuShape)
             .verticalScroll(scroll)
             .padding(6.dp),
     ) {
         Text(
             title,
-            color = Color.White.copy(alpha = 0.55f), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp,
+            color = if (glass) Color(0xFFDBD8F7) else Color(0xFF5B527A),
+            fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp,
             maxLines = 1,
             modifier = Modifier.height(DropHeaderHeight).padding(start = 12.dp, top = 6.dp),
         )
-        rows(scope)
+        CompositionLocalProvider(LocalSakugaDropSequence provides SakugaDropSequence(open, native, glass)) {
+            rows(scope)
+        }
     }
 }
 
+private data class SakugaDropSequence(val open:Boolean, val native:Boolean, val glass:Boolean)
+private val LocalSakugaDropSequence = staticCompositionLocalOf { SakugaDropSequence(true,false,true) }
+
 @Composable
-private fun DropRow(title: String, tag: String?, selected: Boolean, onClick: () -> Unit) {
+private fun DropRow(title: String, tag: String?, selected: Boolean, order: Int = 0, onClick: () -> Unit) {
     val reduced = rememberReducedMotion()
+    val sequence = LocalSakugaDropSequence.current
+    val rowShift = remember { Animatable(if (sequence.native) -54f else 0f) }
+    var ready by remember { mutableStateOf(!sequence.native) }
+    LaunchedEffect(sequence.open, sequence.native, order) {
+        if (sequence.open && sequence.native) {
+            ready = false
+            rowShift.snapTo(-54f)
+            delay(140L + 42L * order.coerceAtMost(12))
+            ready = true
+            // Source row Spring(380,17) with 780 initial downward velocity.
+            rowShift.animateTo(0f, spring(dampingRatio=.436f, stiffness=380f), initialVelocity=780f)
+        } else {
+            ready = !sequence.native
+            rowShift.snapTo(0f)
+        }
+    }
+    val ink = if (sequence.glass) Color.White else Color(0xFF1D1A4A)
     val check by animateFloatAsState(
         if (selected) 1f else 0f,
         if (reduced) tween(0) else if (selected) tween(380, easing = Motion.Pop) else tween(150),
         label = "dropCheck",
     )
-    val fill by animateFloatAsState(if (selected) 0.16f else 0f, tween(if (reduced) 0 else 250), label = "dropFill")
+    val fill by animateFloatAsState(if (selected) 1f else 0f, tween(if (reduced) 0 else 250), label = "dropFill")
     Row(
         Modifier
             .padding(bottom = DropRowGap)
             .fillMaxWidth()
             .height(DropRowHeight)
-            .pressable(pressedScale = 0.97f, onClick = onClick)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = fill))
+            .graphicsLayer {
+                if (sequence.native && sequence.open) {
+                    val stretch = 1f + (abs(rowShift.velocity) * .00055f).coerceAtMost(.45f)
+                    translationY = rowShift.value.dp.toPx()
+                    scaleX = 1f / sqrt(stretch); scaleY = stretch
+                    alpha = if (ready) 1f else 0f
+                }
+            }
+            .pressable(enabled = sequence.open && ready, pressedScale = 0.97f, onClick = onClick)
+            .clip(RoundedCornerShape(11.dp))
+            .background(if (sequence.glass) Color.White.copy(alpha = .16f * fill)
+                        else Color(0xFFB8B3FF).copy(alpha=.78f * fill))
             .padding(start = 12.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         Spacer(Modifier.width(8.dp))
         Text(
             tag.orEmpty(),
-            color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            color = ink.copy(alpha = 0.68f), fontSize = 11.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Icon(
-            Icons.Rounded.Check, if (selected) stringResource(R.string.video_selected) else null, tint = Color.White,
+            Icons.Rounded.Check, if (selected) stringResource(R.string.video_selected) else null, tint = if (sequence.glass) Color(0xFFFBB2E1) else Color(0xFFB22F83),
             modifier = Modifier.size(18.dp).graphicsLayer {
                 scaleX = 0.3f + 0.7f * check
                 scaleY = 0.3f + 0.7f * check
@@ -1677,19 +1924,40 @@ private fun Scrubber(
     knobDragging: Dp = 9.dp,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
+    var releaseCount by remember { mutableIntStateOf(0) }
+    var releaseDirection by remember { mutableFloatStateOf(1f) }
+    val releaseCrescent = remember { Animatable(0f) }
+    val sakugaSeek = SakugaAppearance.effectsEnabled && !rememberReducedMotion()
+    LaunchedEffect(releaseCount, sakugaSeek) {
+        if (releaseCount > 0 && sakugaSeek) {
+            releaseCrescent.snapTo(1f)
+            releaseCrescent.animateTo(0f, tween(500, easing = Motion.Emphasized))
+        }
+    }
     val currentPositionMs by rememberUpdatedState(positionMs)
     val duration = durationMs.coerceAtLeast(1L)
     val playedFraction = dragFraction ?: (positionMs.toFloat() / duration).coerceIn(0f, 1f)
     val bufferedFraction = (bufferedMs.toFloat() / duration).coerceIn(0f, 1f)
     val dragging = dragFraction != null
+    val thumbFollow by animateFloatAsState(
+        targetValue = playedFraction,
+        animationSpec = if (sakugaSeek && dragging) spring(dampingRatio = 0.73f, stiffness = 420f) else snap(),
+        label = "sakugaPaintedScrubSpring",
+    )
     // Controls visible, or a lone drag while they're hidden: red + thumb, no overlay.
     val chromeActive = active || dragging
     val playedColor by animateColorAsState(
-        if (chromeActive) ScrubberActiveRed else played,
+        if (chromeActive) {
+            when {
+                LocalLiquidGlassEnabled.current -> Color(0xFFABA3FF)
+                sakugaSeek -> Color(0xFF8F8DF7)
+                else -> ScrubberActiveRed
+            }
+        } else played,
         tween(160, easing = Motion.Emphasized),
         label = "scrubPlayed",
     )
-    val knobRadius by animateDpAsState(if (dragging) knobDragging else knob, label = "knob")
+    val knobRadius by animateDpAsState(if (dragging) knobDragging else knob, animationSpec = SakugaMotion.responsive(), label = "sakugaKnob")
     val h = if (edgeToEdge) 2.dp else trackHeight
     val insetEnds = !edgeToEdge
     Canvas(
@@ -1714,8 +1982,10 @@ private fun Scrubber(
                             break
                         }
                         if (!change.pressed) {
-                            if (dragged) onSeek((fraction * durationMs).toLong())
-                            else if (tapToSeek) {
+                            if (dragged) {
+                                onSeek((fraction * durationMs).toLong())
+                                if (sakugaSeek) releaseCount++
+                            } else if (tapToSeek) {
                                 val x = (change.position.x - endInset).coerceIn(0f, width)
                                 onSeek((x / width * durationMs).toLong())
                             }
@@ -1733,6 +2003,7 @@ private fun Scrubber(
                             dragFraction = fraction
                             onPreview((fraction * durationMs).toLong())
                         } else {
+                            releaseDirection = if (delta.x >= 0f) 1f else -1f
                             fraction = if (relativeDrag) {
                                 (fraction + delta.x / width).coerceIn(0f, 1f)
                             } else {
@@ -1763,8 +2034,51 @@ private fun Scrubber(
         }
         if (chromeActive) {
             val knobR = knobRadius.toPx()
-            val knobX = (left + trackW * playedFraction).coerceIn(left + knobR, left + trackW - knobR)
+            val knobX = (left + trackW * (if (sakugaSeek && dragging) thumbFollow else playedFraction))
+                .coerceIn(left + knobR, left + trackW - knobR)
+            val touchX = (left + trackW * playedFraction).coerceIn(left, left + trackW)
+            val lag = (touchX - knobX).coerceIn(-knobR * 3f, knobR * 3f)
+            if (dragging) {
+                drawCircle(playedColor.copy(alpha = 0.12f), radius = knobR * 3.3f, center = Offset(knobX, centerY))
+                drawCircle(playedColor.copy(alpha = 0.22f), radius = knobR * 1.85f, center = Offset(knobX, centerY))
+                if (sakugaSeek && abs(lag) > knobR * 0.4f) {
+                    val dir = if (lag >= 0f) 1f else -1f
+                    val tail = Path().apply {
+                        moveTo(knobX, centerY - knobR)
+                        quadraticBezierTo(knobX - dir * knobR * 2.4f, centerY - knobR * 0.9f,
+                            knobX - dir * knobR * 2.1f, centerY)
+                        quadraticBezierTo(knobX - dir * knobR * 2.4f, centerY + knobR * 0.9f,
+                            knobX, centerY + knobR)
+                        close()
+                    }
+                    drawPath(tail, playedColor.copy(alpha = 0.7f))
+                    // Source slider launches a bank of cel smoke behind fast drags.
+                    for (i in 0..4) {
+                        val puffX = knobX - dir * (knobR * 2f + i * knobR * 0.9f)
+                        val puffY = centerY - knobR * (0.4f + (i % 3) * 0.4f)
+                        drawCircle(
+                            color = if (i % 2 == 0) Color.White.copy(alpha = 0.48f) else playedColor.copy(alpha = 0.38f),
+                            radius = knobR * (0.46f + i * 0.09f),
+                            center = Offset(puffX, puffY),
+                        )
+                    }
+                }
+            }
             drawCircle(playedColor, radius = knobR, center = Offset(knobX, centerY))
+            if (sakugaSeek && releaseCrescent.value > 0.02f) {
+                val t = 1f - releaseCrescent.value
+                val dir = releaseDirection
+                val sx = knobX + dir * (knobR * 1.5f + t * knobR * 7f)
+                val crescent = Path().apply {
+                    moveTo(sx - dir * knobR, centerY - knobR * 2f)
+                    quadraticBezierTo(sx + dir * knobR * 2.2f, centerY,
+                        sx - dir * knobR, centerY + knobR * 2f)
+                    quadraticBezierTo(sx + dir * knobR * 0.9f, centerY,
+                        sx - dir * knobR, centerY - knobR * 2f)
+                    close()
+                }
+                drawPath(crescent, playedColor.copy(alpha = releaseCrescent.value * 0.7f))
+            }
         }
     }
 }

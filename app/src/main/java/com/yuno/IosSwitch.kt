@@ -67,6 +67,17 @@ fun IosSwitch(
     enabled: Boolean = true,
     @Suppress("UNUSED_PARAMETER") colors: SwitchColors? = null,
 ) {
+    if (SakugaAppearance.effectsEnabled) {
+        // Exact original 43-frame painted Sakuga sprite (native Canvas, not WebView).
+        // Both switchable skins retain this animation in Original/Cinematic modes.
+        SakugaPaintedToggle(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            enabled = enabled,
+        )
+        return
+    }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()

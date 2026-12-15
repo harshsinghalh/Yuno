@@ -73,7 +73,7 @@ object LiquidGlassSetting {
 
     fun init(context: Context) {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).also { prefs = it }
-        enabled = p.getBoolean(KEY, false) && isGlassSupported()
+        enabled = p.getBoolean(KEY, BuildConfig.DEFAULT_LIQUID_GLASS) && isGlassSupported()
     }
 
     fun set(on: Boolean) {

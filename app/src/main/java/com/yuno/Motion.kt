@@ -1,5 +1,20 @@
 package com.yuno
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import android.provider.Settings
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -14,7 +29,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
@@ -70,7 +84,7 @@ fun rememberReducedMotion(): Boolean {
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.pressable(
     enabled: Boolean = true,
-    pressedScale: Float = 0.94f,
+    pressedScale: Float = SakugaMotion.PressCompression,
     /** A hold lifts this row into the blurred menu. */
     lift: Boolean = false,
     /**
@@ -80,12 +94,16 @@ fun Modifier.pressable(
      */
     liftPadding: PaddingValues = PaddingValues(),
     onLongClick: (() -> Unit)? = null,
+    fxKind: SakugaFxKind = SakugaFxKind.Impact,
     onClick: () -> Unit,
 ): Modifier = composed {
     val view = LocalView.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val reduced = rememberReducedMotion()
+    val scope = rememberCoroutineScope()
+    val impact = remember { Animatable(0f) }
+    val fxLevel = SakugaAppearance.intensity
     val capture = rememberHoldCapture()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -97,12 +115,43 @@ fun Modifier.pressable(
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 1400f),
         label = "pressScale",
     )
-    val layer = if (lift) this else this.graphicsLayer { scaleX = scale; scaleY = scale }
+    val withImpact = this.drawWithContent {
+        drawContent()
+        val p = impact.value
+        if (p > 0.01f && !reduced && fxLevel > 0f) {
+            val cx = size.width * 0.5f
+            val cy = size.height * 0.5f
+            val amount = (1f - p) * 14f * fxLevel
+            val accent = Color(0xFFC3AEFF)
+            // Low-cost, consistent eight-wedge impact layer over the clicked control.
+            // Not a substitute for each source-specific Sakuga VFX renderer.
+            for (i in 0 until 8) {
+                val a = (i * PI / 4).toFloat()
+                val x1 = cx + cos(a) * (size.minDimension * 0.38f + amount)
+                val y1 = cy + sin(a) * (size.minDimension * 0.38f + amount)
+                val x2 = cx + cos(a) * (size.minDimension * 0.48f + amount)
+                val y2 = cy + sin(a) * (size.minDimension * 0.48f + amount)
+                drawLine(
+                    color = accent.copy(alpha = p.coerceIn(0f, 1f)),
+                    start = Offset(x1, y1), end = Offset(x2, y2),
+                    strokeWidth = if (i % 2 == 0) 3f else 1.7f,
+                )
+            }
+        }
+    }
+    val layer = if (lift) withImpact else withImpact.graphicsLayer { scaleX = scale; scaleY = scale }
+    var screenCenter by remember { mutableStateOf(Offset.Zero) }
+    var controlSize by remember { mutableStateOf(Offset.Zero) }
+    val tracked = layer.onGloballyPositioned { coordinates ->
+        val pos = coordinates.positionInRoot()
+        screenCenter = Offset(pos.x + coordinates.size.width * 0.5f, pos.y + coordinates.size.height * 0.5f)
+        controlSize = Offset(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())
+    }
     // Disabled: no click handling at all, so taps fall through to what's underneath
     // (a disabled combinedClickable still swallows them — e.g. hidden video controls
     // blocking the tap that should bring them back).
-    if (!enabled) return@composed layer
-    layer
+    if (!enabled) return@composed tracked
+    tracked
         .then(if (lift) Modifier.captureHold(capture) else Modifier)
         .combinedClickable(
             interactionSource = interaction,
@@ -121,7 +170,20 @@ fun Modifier.pressable(
                     long()
                 }
             },
-            onClick = onClick,
+            onClick = {
+                if (!reduced && fxLevel > 0f) {
+                    scope.launch {
+                        impact.snapTo(1f)
+                        impact.animateTo(0f, tween((340f * fxLevel).toInt().coerceAtLeast(140)))
+                    }
+                }
+                if (!reduced && fxLevel > 0f && controlSize.x > 0f && controlSize.y > 0f) {
+                    SakugaFxBus.impact(
+                        SakugaBurst(screenCenter, controlSize.x, controlSize.y, fxLevel, fxKind)
+                    )
+                }
+                onClick()
+            },
         )
 }
 

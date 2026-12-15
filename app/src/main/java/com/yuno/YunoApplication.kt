@@ -23,6 +23,8 @@ class YunoApplication : Application(), ImageLoaderFactory {
         ThemeSettings.init(this)
         ChannelColorSetting.init(this)
         LiquidGlassSetting.init(this)
+        SakugaAppearance.init(this)
+        TabLayoutSetting.init(this)
         Onboarding.init(this)
         QualityPreference.init(this)
         PlaybackSpeed.init(this)

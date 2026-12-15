@@ -178,6 +178,105 @@ private val LightColors = lightColorScheme(
     surfaceContainerHighest = Color(0xFFD1D1D6),
 )
 
+/**
+ * Sakuga-native palettes.
+ * The primary in the dark treatment must be bright lavender with deep ink
+ * foreground; black/dark-violet glyphs on dark-violet surfaces were invisible.
+ * Original mode uses paper-white tactile controls and lilac shadows, while
+ * Glass mode uses translucent layers and high-contrast icons.
+ */
+private val SakugaOriginalDark = DarkColors.copy(
+    primary = Color(0xFFF4F0FF),
+    onPrimary = Color(0xFF221A45),
+    primaryContainer = Color(0xFF382B4C),
+    onPrimaryContainer = Color(0xFFF5F1FF),
+    secondary = Color(0xFFAD86F5),
+    onSecondary = Color(0xFF221A45),
+    background = Color(0xFF17141E),
+    onBackground = Color(0xFFF5F0FA),
+    surface = Color(0xFF272130),
+    onSurface = Color(0xFFF5F0FA),
+    surfaceVariant = Color(0xFF342C40),
+    onSurfaceVariant = Color(0xFFC9BFD7),
+    outline = Color(0xFF9682B1),
+    surfaceContainer = Color(0xFF272130),
+    surfaceContainerHigh = Color(0xFF342C40),
+    outlineVariant = Color(0xFF554966),
+    surfaceDim = Color(0xFF17141E),
+    surfaceBright = Color(0xFF493E56),
+    surfaceContainerLowest = Color(0xFF17141E),
+    surfaceContainerLow = Color(0xFF211C29),
+    surfaceContainerHighest = Color(0xFF493E56),
+    secondaryContainer = Color(0xFF382B4C),
+    onSecondaryContainer = Color(0xFFF5F0FA),
+    tertiaryContainer = Color(0xFF382B4C),
+    onTertiaryContainer = Color(0xFFF5F0FA),
+)
+
+private val SakugaOriginalLight = LightColors.copy(
+    primary = Color(0xFF29204F),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE6DDFE),
+    onPrimaryContainer = Color(0xFF251849),
+    secondary = Color(0xFF6650BE),
+    onSecondary = Color.White,
+    background = Color(0xFFF8F5FF),
+    onBackground = Color(0xFF252043),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF252043),
+    surfaceVariant = Color(0xFFECE6FA),
+    onSurfaceVariant = Color(0xFF5B5276),
+    outline = Color(0xFFADA0D4),
+    surfaceContainer = Color(0xFFF1EDFC),
+    surfaceContainerHigh = Color(0xFFE8E0F8),
+)
+
+private val SakugaGlassDark = DarkColors.copy(
+    primary = Color(0xFFAD86F5),
+    onPrimary = Color(0xFF221832),
+    primaryContainer = Color(0xFF382F4B),
+    onPrimaryContainer = Color(0xFFF8F5FF),
+    secondary = Color(0xFF95C4FF),
+    onSecondary = Color(0xFF0C1D32),
+    background = Color(0xFF17141E),
+    onBackground = Color(0xFFF5F0FA),
+    surface = Color(0xFF272130),
+    onSurface = Color(0xFFF5F0FA),
+    surfaceVariant = Color(0xFF302A40),
+    onSurfaceVariant = Color(0xFFD8CEE8),
+    outline = Color(0xFFA28FBE),
+    surfaceContainer = Color(0xFF272130),
+    surfaceContainerHigh = Color(0xFF342C40),
+    outlineVariant = Color(0xFF544B68),
+    surfaceDim = Color(0xFF17141E),
+    surfaceBright = Color(0xFF493F5C),
+    surfaceContainerLowest = Color(0xFF17141E),
+    surfaceContainerLow = Color(0xFF211C29),
+    surfaceContainerHighest = Color(0xFF493F5C),
+    secondaryContainer = Color(0xFF382F4B),
+    onSecondaryContainer = Color(0xFFF5F0FA),
+    tertiaryContainer = Color(0xFF382F4B),
+    onTertiaryContainer = Color(0xFFF5F0FA),
+)
+
+private val SakugaGlassLight = LightColors.copy(
+    primary = Color(0xFF5644BB),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCD9FC),
+    onPrimaryContainer = Color(0xFF2C215B),
+    secondary = Color(0xFF4778B3),
+    onSecondary = Color.White,
+    background = Color(0xFFF1F5FF),
+    onBackground = Color(0xFF20264B),
+    surface = Color(0xFFF9FBFF),
+    onSurface = Color(0xFF20264B),
+    surfaceVariant = Color(0xFFE3ECFE),
+    onSurfaceVariant = Color(0xFF4B5874),
+    outline = Color(0xFF91A4CD),
+    surfaceContainer = Color(0xFFE6EFFF),
+    surfaceContainerHigh = Color(0xFFD7E4FA),
+)
+
 /** System, Light or Dark, persisted; an older "amoled" choice reads as Dark. */
 object ThemeSettings {
     private var prefs: SharedPreferences? = null
@@ -209,7 +308,12 @@ fun isDarkTheme(): Boolean = when (ThemeSettings.mode) {
 @Composable
 fun YunoTheme(content: @Composable () -> Unit) {
     val dark = isDarkTheme()
-    val scheme = if (dark) DarkColors else LightColors
+    // This is a snapshot read, so switching Original/Glass updates every
+    // MaterialTheme control without an Activity restart.
+    val scheme = when (SakugaAppearance.style) {
+        SakugaAppearance.Style.Original -> if (dark) SakugaOriginalDark else SakugaOriginalLight
+        SakugaAppearance.Style.Glass -> if (dark) SakugaGlassDark else SakugaGlassLight
+    }
     SystemBars(dark, scheme.background)
     MaterialTheme(colorScheme = scheme, shapes = ExpressiveShapes, typography = AppTypography) {
         CompositionLocalProvider(

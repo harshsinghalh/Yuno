@@ -8,6 +8,7 @@ import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.SideEffect
@@ -77,6 +80,19 @@ class BarPullRefreshState {
     /** 0 at rest. Peaks at 1 for the little pop when a reload settles. */
     var jump by mutableFloatStateOf(0f)
 
+    /** Actual gesture and release state, consumed by the shared refresh renderer. */
+    internal var nativeMotion by mutableStateOf(false)
+    internal var refreshing by mutableStateOf(false)
+    internal var snapped by mutableStateOf(false)
+    internal var snapPulse by mutableFloatStateOf(0f)
+    internal var chromeBounds by mutableStateOf(Rect.Zero)
+
+    internal fun nativeGap(): Dp {
+        if (!nativeMotion) return 0.dp
+        val pull = offsetPx / thresholdPx.coerceAtLeast(1f) * SakugaPullPhysics.ARM_DP
+        return SakugaPullPhysics.gap(pull, refreshing, snapPulse).dp
+    }
+
     /** 0 at rest. Caps when the mark is as large as it gets, even if the pull goes further. */
     val stretch: Float
         get() = if (thresholdPx <= 0f) 0f else (offsetPx / thresholdPx).coerceIn(0f, BarPullRubber)
@@ -84,14 +100,14 @@ class BarPullRefreshState {
     /** White coverage. Hits the right edge at the same moment [stretch] maxes out. */
     fun fill(): Float = if (stretch <= 0f) 0f else (stretch / BarPullRubber).coerceIn(0f, 1f)
 
-    fun atSizeLimit(): Boolean = thresholdPx > 0f && offsetPx >= thresholdPx * BarPullRubber
+    fun atSizeLimit(): Boolean = thresholdPx > 0f && offsetPx >= thresholdPx * (if (nativeMotion) 1f else BarPullRubber)
 
     /**
      * Top and bottom padding. Reaches [BarPullExtra] plus [BarPullExtraMore] at the reload
      * point, then keeps growing if the pull continues. The mark size and fill do not.
      */
     fun extraPadding(): Dp {
-        if (thresholdPx <= 0f) return 0.dp
+        if (nativeMotion || thresholdPx <= 0f) return 0.dp
         val limitPx = thresholdPx * BarPullRubber
         val atLimit = BarPullExtra * BarPullRubber + BarPullExtraMore
         val toward = (offsetPx / limitPx).coerceIn(0f, 1f)
@@ -99,7 +115,7 @@ class BarPullRefreshState {
         return atLimit * toward + (atLimit / BarPullRubber) * past
     }
 
-    fun markScale(): Float = (1f + BarPullGrow * stretch) * (1f + BarPullJump * jump)
+    fun markScale(): Float = if (nativeMotion) 1f else (1f + BarPullGrow * stretch) * (1f + BarPullJump * jump)
 }
 
 val LocalBarPullRefresh = staticCompositionLocalOf<BarPullRefreshState?> { null }
@@ -189,14 +205,24 @@ fun BarPullRefresh(
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
-    val owned = remember(density) {
-        BarPullRefreshState().apply {
-            thresholdPx = with(density) { BarPullThreshold.toPx() }
+    val nativeMotion = SakugaAppearance.effectsEnabled && !rememberReducedMotion()
+    val owned = remember { BarPullRefreshState() }
+    val state = state ?: owned
+    SideEffect {
+        state.nativeMotion = nativeMotion
+        state.refreshing = refreshing
+        state.thresholdPx = with(density) {
+            (if (nativeMotion) SakugaPullPhysics.ARM_DP.dp else BarPullThreshold).toPx()
         }
     }
-    val state = state ?: owned
-    if (state !== owned) {
-        SideEffect { state.thresholdPx = with(density) { BarPullThreshold.toPx() } }
+    DisposableEffect(state) {
+        onDispose {
+            state.offsetPx = 0f
+            state.snapPulse = 0f
+            state.snapped = false
+            state.refreshing = false
+            state.chromeBounds = Rect.Zero
+        }
     }
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -217,8 +243,8 @@ fun BarPullRefresh(
             onRefresh = { onRefreshState.value.invoke() },
         )
     }
-    LaunchedEffect(reduced) {
-        if (reduced) {
+    LaunchedEffect(reduced, nativeMotion) {
+        if (reduced || nativeMotion) {
             state.shimmer = -1f
             return@LaunchedEffect
         }
@@ -272,7 +298,7 @@ fun BarPullReveal(
     content: @Composable () -> Unit,
 ) {
     val state = LocalBarPullRefresh.current
-    if (state == null) {
+    if (state == null || state.nativeMotion) {
         Box(modifier) { content() }
         return
     }
@@ -350,6 +376,15 @@ private class BarPullConnection(
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         if (source != NestedScrollSource.UserInput || available.y >= 0f || state.offsetPx <= 0f) return Offset.Zero
         settle?.cancel()
+        if (state.nativeMotion) {
+            val unit = state.thresholdPx.coerceAtLeast(1f) / SakugaPullPhysics.ARM_DP
+            val raw = SakugaPullPhysics.rawForEased(state.offsetPx / unit)
+            val consume = available.y.coerceAtLeast(-raw * unit)
+            state.offsetPx = SakugaPullPhysics.eased(raw + consume / unit) * unit
+            if (!state.atSizeLimit()) crossed = false
+            if (state.offsetPx <= 0f && !reloading()) heldThroughReload = false
+            return Offset(0f, consume)
+        }
         val consume = available.y.coerceAtLeast(-state.offsetPx)
         state.offsetPx += consume
         if (!state.atSizeLimit()) crossed = false
@@ -365,6 +400,18 @@ private class BarPullConnection(
         // A cancelled spring used to leave this set, so the next hit of the limit was silent.
         if (!state.atSizeLimit()) crossed = false
         settle?.cancel()
+        if (state.nativeMotion) {
+            state.snapped = false
+            state.snapPulse = 0f
+            val unit = state.thresholdPx.coerceAtLeast(1f) / SakugaPullPhysics.ARM_DP
+            val raw = SakugaPullPhysics.rawForEased(state.offsetPx / unit)
+            state.offsetPx = SakugaPullPhysics.eased(raw + available.y / unit) * unit
+            if (!crossed && state.atSizeLimit()) {
+                crossed = true
+                view.pullClick()
+            }
+            return Offset(0f, available.y)
+        }
         val markMax = state.thresholdPx * BarPullRubber
         val padMax = state.thresholdPx * (BarPullRubber + BarPullPadPast)
         val resistance = when {
@@ -394,15 +441,36 @@ private class BarPullConnection(
         crossed = false
         settle?.cancel()
         settle = scope.launch {
-            if (refresh) onRefresh()
-            val from = state.offsetPx
-            if (reduced() || from <= 0.5f) {
-                state.offsetPx = 0f
-            } else {
-                val anim = Animatable(from)
-                anim.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 420f)) {
-                    state.offsetPx = value
+            val native = state.nativeMotion
+            if (refresh) {
+                heldThroughReload = true
+                if (native && !reduced()) {
+                    state.snapped = true
+                    state.snapPulse = 1f
+                    // Refresh starts now, not after the decorative animation.
+                    launch {
+                        try {
+                            val pulse = Animatable(1f)
+                            pulse.animateTo(0f, tween(520, easing = LinearEasing)) { state.snapPulse = value }
+                        } finally { state.snapPulse = 0f }
+                    }
                 }
+                onRefresh()
+            }
+            val from = state.offsetPx
+            try {
+                if (reduced() || from <= 0.5f) {
+                    state.offsetPx = 0f
+                } else {
+                    val anim = Animatable(from)
+                    // Source Spring(0,380,17): damping = 17/(2*sqrt(380)).
+                    anim.animateTo(0f, spring(
+                        dampingRatio = if (native) 0.436f else 0.86f,
+                        stiffness = if (native) 380f else 420f,
+                    )) { state.offsetPx = value.coerceAtLeast(0f) }
+                }
+            } finally {
+                if (state.offsetPx < 0.5f) state.offsetPx = 0f
             }
             if (!reloading()) heldThroughReload = false
         }

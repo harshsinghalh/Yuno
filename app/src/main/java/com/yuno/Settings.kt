@@ -412,11 +412,52 @@ private fun AppearanceBody(search: SettingsSearch) {
         row(colorTitle, colorLine) {
             ToggleRow(SfIcons.Palette, colorTitle, colorLine, ChannelColorSetting.enabled, onCheckedChange = ChannelColorSetting::set)
         }
-        if (isGlassSupported()) {
-            val glassTitle = stringResource(R.string.settings_liquid_glass)
-            val glassLine = stringResource(R.string.settings_liquid_glass_line)
-            row(glassTitle, glassLine, "blur") {
-                ToggleRow(SfIcons.Appearance, glassTitle, glassLine, LiquidGlassSetting.enabled, onCheckedChange = LiquidGlassSetting::set)
+        row("Sakuga visual system", "Original Sakuga", "Liquid Glass Sakuga", "theme") {
+            ChoiceRow(
+                SfIcons.Appearance,
+                "Sakuga visual system",
+                "Switch styles instantly; both retain the same native animation system",
+                SakugaAppearance.Style.entries.map { it.title },
+                SakugaAppearance.Style.entries.indexOf(SakugaAppearance.style),
+            ) { SakugaAppearance.chooseStyle(SakugaAppearance.Style.entries[it]) }
+        }
+        row("Sakuga motion intensity", "Minimal", "Original", "Cinematic", "effects") {
+            ChoiceRow(
+                SfIcons.Appearance,
+                "Sakuga motion intensity",
+                "Original timing or enhanced cinematic impact; honors Reduce motion",
+                SakugaAppearance.MotionLevel.entries.map { it.title },
+                SakugaAppearance.MotionLevel.entries.indexOf(SakugaAppearance.motion),
+            ) { SakugaAppearance.chooseMotion(SakugaAppearance.MotionLevel.entries[it]) }
+        }
+        row("Native Sakuga demo", "English impact button", "preview") {
+            SettingsGroup(header = "Native Sakuga impact prototype") {
+                SakugaImpactButton(
+                    text = "PLAY IMPACT",
+                    onClick = {},
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SakugaNativeSlider(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = "Native spring timeline",
+                )
+                Text(
+                    "This demo ports the impact interaction to Compose. The impact and spring slider are native previews. Exact traced assets and other original Sakuga controls remain unimplemented.",
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        row("Navigation order", "Arrange tabs", "drag", "move") {
+            SettingsGroup(header = "Navigation order", footer = "Drag the six-dot handle to move a tab. Changes are saved automatically.") {
+                SakugaSortableNavigation()
+                SettingsRow(
+                    icon = SfIcons.Appearance,
+                    title = "Restore default order",
+                    onClick = TabLayoutSetting::reset,
+                    showChevron = false,
+                )
             }
         }
     }

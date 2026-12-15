@@ -1,0 +1,35 @@
+Upstream Sakuga VFX assets and motion source
+================================================
+
+Origin: https://github.com/finktheartist/sakuga-vfx
+Original author: Justin Finkelman (c) 2026
+Original license: MIT
+Copied asset: toggle/toggle.js embedded 43-frame painted WebP sprite
+Installed as: app/src/main/res/raw/sakuga_toggle_original_43.txt
+
+This port uses the same 43-frame source artwork and maps it to native
+Android Canvas with the original ON 0..42 and OFF 11..0 timing (30fps).
+Other native FX primitives are implementations inspired by the source;
+do not claim all other Sakuga assets or exact per-frame parity are copied.
+
+MIT License
+
+Copyright (c) 2026 Justin Finkelman
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
