@@ -13,6 +13,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -255,7 +257,10 @@ fun BarPullRefresh(
         }
     }
     CompositionLocalProvider(LocalBarPullRefresh provides state) {
-        Box(Modifier.fillMaxSize().nestedScroll(connection)) { content() }
+        Box(Modifier.fillMaxSize().nestedScroll(connection)) {
+            content()
+            SakugaRefreshLens(state, refreshing, Modifier.align(Alignment.TopCenter).padding(top = 76.dp))
+        }
     }
 }
 
