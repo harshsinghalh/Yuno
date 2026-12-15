@@ -9,7 +9,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.yuno"
+        applicationId = "com.yuno.sakuga"
         minSdk = 26
         targetSdk = 36
         versionCode = 4
