@@ -412,11 +412,35 @@ private fun AppearanceBody(search: SettingsSearch) {
         row(colorTitle, colorLine) {
             ToggleRow(SfIcons.Palette, colorTitle, colorLine, ChannelColorSetting.enabled, onCheckedChange = ChannelColorSetting::set)
         }
-        if (isGlassSupported()) {
-            val glassTitle = stringResource(R.string.settings_liquid_glass)
-            val glassLine = stringResource(R.string.settings_liquid_glass_line)
-            row(glassTitle, glassLine, "blur") {
-                ToggleRow(SfIcons.Appearance, glassTitle, glassLine, LiquidGlassSetting.enabled, onCheckedChange = LiquidGlassSetting::set)
+        row("UI style", "Pure Sakuga", "Liquid Glass × Sakuga") {
+            ChoiceRow(SfIcons.Appearance, "UI style",
+                if (isGlassSupported()) null else "Glass effects require Android 12 or newer",
+                if (isGlassSupported()) listOf("Pure Sakuga", "Liquid Glass × Sakuga") else listOf("Pure Sakuga"),
+                if (LiquidGlassSetting.enabled) 1 else 0,
+            ) { LiquidGlassSetting.set(it == 1) }
+        }
+        row("Motion intensity", "Minimal", "Original", "Cinematic") {
+            ChoiceRow(Icons.Rounded.Speed, "Motion intensity", null,
+                SakugaDesign.Level.entries.map { it.title }, SakugaDesign.level.ordinal,
+            ) { SakugaDesign.selectLevel(it) }
+        }
+        SakugaDesign.Effect.entries.forEach { effect ->
+            row(effect.title, effect.detail) {
+                ToggleRow(SfIcons.Appearance, effect.title, effect.detail, SakugaDesign.enabled(effect)) {
+                    SakugaDesign.setEnabled(effect, it)
+                }
+            }
+        }
+        if (LiquidGlassSetting.enabled) {
+            row("Glass blur", "Soft", "Normal", "Strong") {
+                ChoiceRow(SfIcons.Appearance, "Glass blur", null, listOf("Soft", "Normal", "Strong"), SakugaDesign.blur) {
+                    SakugaDesign.selectBlur(it)
+                }
+            }
+        }
+        row("Outline strength", "Fine", "Normal", "Bold") {
+            ChoiceRow(SfIcons.Appearance, "Outline strength", null, listOf("Fine", "Normal", "Bold"), SakugaDesign.outline) {
+                SakugaDesign.selectOutline(it)
             }
         }
     }
