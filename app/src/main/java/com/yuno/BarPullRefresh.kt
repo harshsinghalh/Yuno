@@ -426,7 +426,19 @@ private class BarPullConnection(
         crossed = false
         settle?.cancel()
         settle = scope.launch {
-            if (refresh) onRefresh()
+            if (refresh) {
+                if (!reduced() && SakugaAppearance.effectsEnabled) {
+                    SakugaFxBus.impact(
+                        SakugaBurst(
+                            Offset(view.width * 0.5f, view.height * 0.105f),
+                            view.width * 0.35f, 80f,
+                            SakugaAppearance.intensity,
+                            SakugaFxKind.PullRefresh,
+                        )
+                    )
+                }
+                onRefresh()
+            }
             val from = state.offsetPx
             if (reduced() || from <= 0.5f) {
                 state.offsetPx = 0f
