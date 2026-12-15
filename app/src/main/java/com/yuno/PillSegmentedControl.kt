@@ -88,13 +88,18 @@ fun PillSegmentedControl(
     val glass = SakugaAppearance.style == SakugaAppearance.Style.Glass
     val nativeSakuga = SakugaAppearance.effectsEnabled && !reduceAnimation
     val pillColor = when {
-        nativeSakuga && glass -> Color(0xBBADA1E6)
-        nativeSakuga && light -> Color(0xFFFDFBFF)
-        nativeSakuga -> Color(0xFF69648C)
+        nativeSakuga && glass && light -> Color(0xB0C6B9FF)
+        nativeSakuga && glass -> Color(0xBD7365C9)
+        nativeSakuga -> Color(0xFFFCFBFF)
         light -> Color.White
         else -> DARK_PILL
     }
-    val labelColor = if (light) Color.Black else Color.White
+    val labelColor = if (light) Color(0xFF292044) else Color.White
+    val activeLabelColor = when {
+        nativeSakuga && !glass -> Color(0xFF252043)
+        nativeSakuga && glass && light -> Color(0xFF252043)
+        else -> labelColor
+    }
     val selected = selectedIndex.takeIf { it in options.indices }
     var rootCenter by remember { mutableStateOf(Offset.Zero) }
 
@@ -250,7 +255,7 @@ fun PillSegmentedControl(
                         Text(
                             text = label,
                             style = style,
-                            color = labelColor,
+                            color = if (index == selected) activeLabelColor else labelColor,
                             maxLines = 1,
                             softWrap = false,
                         )
