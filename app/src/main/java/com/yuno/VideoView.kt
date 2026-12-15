@@ -1255,7 +1255,17 @@ private fun OverlayPill(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (filled) c.onPrimary else c.onSurface, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(
+            label,
+            color = when {
+                filled -> c.onPrimary
+                tile.luminance() > 0.68f -> Color(0xFF252144)
+                else -> c.onSurface
+            },
+            fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+        )
     }
 }
 
