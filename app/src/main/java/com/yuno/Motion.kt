@@ -185,7 +185,7 @@ fun Modifier.pressable(
             onClick = {
                 if (motionOn && !lift) {
                     val rect = bounds[0]
-                    val small = rect != null && rect.minDimension < with(density) { 110.dp.toPx() } &&
+                    val small = rect != null && minOf(rect.width,rect.height) < with(density) { 110.dp.toPx() } &&
                         rect.width < with(density) { 220.dp.toPx() }
                     if (bus != null && rect != null && small) {
                         bus.emit(rect,fxKind,fxDirection,strength,word)

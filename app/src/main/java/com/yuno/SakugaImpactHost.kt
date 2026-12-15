@@ -101,7 +101,7 @@ private fun DrawScope.drawImpact(hit:SakugaImpactBus.Hit,paint:Paint) {
     val t=hit.t.value.coerceIn(0f,1f)
     if(t>=1f) return
     val origin=hit.rect.center
-    val r=hit.rect.minDimension.coerceIn(12.dp.toPx(),72.dp.toPx())*.42f
+    val r=minOf(hit.rect.width,hit.rect.height).coerceIn(12.dp.toPx(),72.dp.toPx())*.42f
     val travel=(1f-(1f-t)*(1f-t))*23.dp.toPx()*hit.strength
     val life=(1f-t).coerceIn(0f,1f)
     val ink=SakugaInk

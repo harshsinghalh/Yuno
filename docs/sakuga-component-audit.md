@@ -5,7 +5,7 @@ The previous build was reviewed from its actual Android 13 Home screenshot and n
 
 | Registry component | Yuno binding | Status in this revision |
 |---|---|---|
-| button | pressable, player and header | partial native; squash, wedges, puffs; no full ink inversion or original lettering |
+| button | pressable, player and header | native shared activity canvas for unclipped two-tone wedges/puffs, English lettering and press squash; exact upstream ink inversion and word paths pending |
 | toggle | IosSwitch | exact upstream 43-frame sheet; native player; fallback |
 | slider | video timeline | partial native; spring-follow, directional clouds |
 | checkbox | speed remember, playlist selection, feature filters | new native crescents, drawn check, crystal chips |
@@ -15,7 +15,7 @@ The previous build was reviewed from its actual Android 13 Home screenshot and n
 | progress | APK update sheet and real player loading | new native cloud edge, completion burst and indeterminate spinner; not original full storm sequence |
 | rating | no existing 1–5 rating workflow | not applicable; do not turn binary like/dislike into rating |
 | toast | player, queue, playlist sheets | new native smear, landing dust, shrink exit |
-| tooltip | long-press/help labels | missing native port |
+| tooltip | Search and layout header actions | real long-press contextual help, spring reveal, streaks, keyboard/back dismiss; wider control coverage pending |
 | dropzone | no import/drop workflow in Yuno | not applicable |
 | command | search entry | native manga focus lines; no full palette, row cut or execute starburst yet |
 | agent-status | no AI-agent workflow | not applicable |
@@ -44,3 +44,6 @@ All new effects are individually configurable, respect system reduced motion, an
 - Test fixture screenshots and accessibility/functional stress are not proof of original animation fidelity, performance on a physical phone, or absence of all jank. Original frame-by-frame reference comparisons, profiler/thermal tests, and the remaining ports are still required.
 
 Gesture depth revision adds eight effect switches. The sortable queue commits one checked reorder at drop and cancels on queue changes. Full gesture-specific instrumentation, frame matching and physical-device testing are still outstanding; the inherited stress suite is not coverage for every new effect.
+
+## Build 12 evidence and QA revision
+Build 12 (49623579742) compiled, was signature-verified, installed and started on Android 13. Guest backend and both component tests passed, including 480 repeated touch interactions and 24 search edit cycles. Full app flow failed because the optional notification permission appeared again when the activity was relaunched (job 152829794935 logcat: GrantPermissionsActivity displayed). This is not a proven crash or proof of broken Library rendering. The QA revision requests optional permission once, adds selected-tab semantics in both skins, and preserves the notification OS settings link. No permission is forced in tests. The new test captures the failure screen and hierarchy before closing the activity. A bounded shared impact canvas and two English/tooltip effect settings were added. The frame suite samples 48/112/240/400/800ms, verifies a visible change and return to rest, exercises a production queue handle, and saves captures. These tests must still pass; captures are not yet a match against original gallery frames. The six registry components without meaningful Yuno workflows are not artificially added to the app. No physical phone or performance certification is claimed.

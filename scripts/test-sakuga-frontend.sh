@@ -13,7 +13,18 @@ run_suite() {
 }
 capture() {
   adb logcat -d -v threadtime > smoke-results/sakuga/logcat.txt || true
-  adb shell run-as "$pkg" ls files 2>/dev/null | tr -d '\r' | grep -E '^sakuga-[a-z0-9-]+\.png$' | while read -r file; do
+  adb shell run-as "$pkg" ls files 2>/dev/null | tr -d '\r' | grep -E '^sakuga-[a-z0-9-]+\.(png|xml) | while read -r file; do
+    adb exec-out run-as "$pkg" cat "files/$file" > "smoke-results/sakuga/$file" || true
+  done
+}
+trap capture EXIT
+adb logcat -c
+run_suite com.yuno.SakugaComponentStressTest 2 components
+run_suite com.yuno.SakugaFrameStressTest 2 frame-stress
+run_suite com.yuno.SakugaAppFlowStressTest 1 app-flow
+capture
+echo "PASS: 480 rapid selection interactions, 24 search edits, frame-by-frame impact/selection captures, queue handle drag, and 12 actual app navigation/search cycles across all four appearance combinations." | tee smoke-results/sakuga/result.txt
+ | while read -r file; do
     adb exec-out run-as "$pkg" cat "files/$file" > "smoke-results/sakuga/$file" || true
   done
 }
