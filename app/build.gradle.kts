@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.yuno"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.yuno"
@@ -95,7 +95,7 @@ dependencies {
 
     // Custom nav/player glyphs live in-tree ([YunoIcons]); SF Symbols for the rest.
     // Non-transitive dependency.
-    implementation("com.github.cosmictaserdev-creator.Jetpack_SF_Symbols:sfsymbols-android:1.1.1") {
+    implementation("com.github.cosmictaserdev-creator:Jetpack_SF_Symbols:1.0.4") {
         isTransitive = false
     }
 
