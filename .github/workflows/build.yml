@@ -2,7 +2,7 @@ name: Android dual Sakuga build
 
 on:
   push:
-    branches: [main, feature/sakuga-dual-skins-20261215]
+    branches: [main, feature/sakuga-native-unified-20261215]
   pull_request:
   workflow_dispatch:
 
@@ -34,16 +34,15 @@ jobs:
           fi
           yes | "$TOOL" --licenses >/dev/null || true
           "$TOOL" --channel=3 "platforms;android-36" "build-tools;36.0.0" "platform-tools"
-      - name: Assemble and test both Sakuga flavors
+      - name: Assemble and test unified Sakuga APK
         run: |
-                    gradle :app:assembleGlassSakugaDebug :app:assembleOriginalSakugaDebug :app:testGlassSakugaDebugUnitTest :app:testOriginalSakugaDebugUnitTest --stacktrace --console=plain
-      - name: Upload separate APKs
+                    gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace --console=plain
+      - name: Upload one switchable APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Yuno-Sakuga-dual-APKs
+          name: Yuno-Sakuga-Unified-APK
           path: |
-            app/build/outputs/apk/glassSakuga/debug/*.apk
-            app/build/outputs/apk/originalSakuga/debug/*.apk
+            app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
