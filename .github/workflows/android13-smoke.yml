@@ -45,22 +45,29 @@ jobs:
       - name: Assemble unified APK
         run: |
           gradle :app:assembleDebug --console=plain
+      - name: Enable and verify KVM acceleration
+        run: |
+          set -e
+          if [ ! -c /dev/kvm ]; then
+            echo '::error::This runner has no KVM device; software emulation is not valid startup evidence.'
+            exit 1
+          fi
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
       - name: Cold launch unified APK on Android 13
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          # Hosted runner has no /dev/kvm. Upstream Android emulator requires
-          # explicit consent to software TCG emulation when -accel off is set.
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           emulator-boot-timeout: 1200
           api-level: 33
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_4
           cores: 2
-          ram-size: 2048M
+          ram-size: 3072M
+          disable-linux-hw-accel: false
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim
-          disable-animations: true
+          disable-animations: false
           script: bash scripts/smoke-android13-unified.sh
       - name: Preserve screenshots and crash logs
         if: always()
