@@ -1261,7 +1261,7 @@ private fun OverlayPill(
 
 /** −10 / +10 on the video, as on the pill: the arrow kicks the way it seeks. */
 @Composable
-private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = MaterialTheme.colorScheme.surfaceVariant, onSeek: () -> Unit) {
+private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = MaterialTheme.colorScheme.surfaceVariant, cinematic: Boolean = false, onSeek: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -1276,13 +1276,18 @@ private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = Mat
                 if (!reduced) scope.launch { spin.animateTo(0f, keyframes { durationMillis = 420; side * 50f at 150 }) }
             }
             .clip(CircleShape)
-            .background(tile),
+            .background(if (cinematic) {
+                if (LocalLiquidGlassEnabled.current) Color(0x8832456B) else Color(0xFFF9F8FF)
+            } else tile)
+            .then(if (cinematic) Modifier.border(0.8.dp, Color(0x70B5ABEF), CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             seekIcon(forward = side > 0),
             contentDescription = seekLabel(side),
-            tint = c.onSurface,
+            tint = if (cinematic) {
+                if (LocalLiquidGlassEnabled.current) Color.White else Color(0xFF242043)
+            } else c.onSurface,
             modifier = Modifier.size(size * 0.51f).graphicsLayer { rotationZ = spin.value },
         )
     }
@@ -1290,7 +1295,7 @@ private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = Mat
 
 /** Play / pause on the video: a full-primary circle [size] across (Derek, 2026-10-31); a spinner while loading. */
 @Composable
-private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled: Boolean, onClick: () -> Unit) {
+private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled: Boolean, cinematic: Boolean = false, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
     Box(
@@ -1298,16 +1303,22 @@ private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled:
             .size(size)
             .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
             .clip(CircleShape)
-            .background(c.primary),
+            .background(if (cinematic) {
+                if (LocalLiquidGlassEnabled.current) Color(0x99384D7A) else Color(0xFFF9F8FF)
+            } else c.primary)
+            .then(if (cinematic) Modifier.border(1.dp, Color(0x94B5A6FA), CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
+        val ink = if (cinematic) {
+            if (LocalLiquidGlassEnabled.current) Color.White else Color(0xFF242043)
+        } else c.onPrimary
         if (buffering) {
-            CircularProgressIndicator(color = c.onPrimary, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
+            CircularProgressIndicator(color = ink, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
         } else {
             Icon(
                 if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 stringResource(if (playing) R.string.video_pause else R.string.video_play),
-                tint = c.onPrimary,
+                tint = ink,
                 modifier = Modifier.size(size * 0.46f).squishOn(playing),
             )
         }
