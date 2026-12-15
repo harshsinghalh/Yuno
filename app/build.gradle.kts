@@ -6,15 +6,15 @@ plugins {
 
 android {
     namespace = "com.yuno"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.yuno"
+        applicationId = "com.yuno.sakuga"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.1"
-        buildConfigField("String", "GITHUB_RELEASES_REPO", "\"danielkanan/Yuno\"")
+        versionCode = 5
+        versionName = "1.2.0-sakuga-clean-preview"
+        buildConfigField("String", "GITHUB_RELEASES_REPO", "\"harshsinghalh/Yuno\"")
     }
 
     buildTypes {
