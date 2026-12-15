@@ -29,7 +29,7 @@ jobs:
         with:
           gradle-version: '8.11.1'
           validate-wrappers: false
-      - name: Provision Android SDK 36 for compilation
+      - name: Provision Android SDK 36 and emulator
         run: |
           set -e
           TOOL="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
@@ -41,7 +41,7 @@ jobs:
             TOOL="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           fi
           yes | "$TOOL" --licenses >/dev/null || true
-          "$TOOL" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          "$TOOL" "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator"
       - name: Assemble unified APK
         run: |
           gradle :app:assembleDebug --console=plain
@@ -54,7 +54,9 @@ jobs:
           fi
           sudo chmod a+rw /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -accel-check
+          test -x "$ANDROID_HOME/emulator/emulator"
+          "$ANDROID_HOME/emulator/emulator" -accel-check | tee /tmp/yuno-accel-check.txt
+          grep -Eq "KVM.*(usable|installed)" /tmp/yuno-accel-check.txt
       - name: Cold launch unified APK on Android 13
         uses: reactivecircus/android-emulator-runner@v2
         with:
