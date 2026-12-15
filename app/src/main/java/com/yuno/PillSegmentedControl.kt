@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -77,6 +76,7 @@ fun PillSegmentedControl(
     val measurer = rememberTextMeasurer()
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val trackColor = TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
+    val reduceAnimation = rememberReducedMotion()
     val glass = SakugaAppearance.style == SakugaAppearance.Style.Glass
     val nativeSakuga = SakugaAppearance.effectsEnabled && !reduceAnimation
     val pillColor = when {
@@ -87,7 +87,6 @@ fun PillSegmentedControl(
         else -> DARK_PILL
     }
     val labelColor = if (light) Color.Black else Color.White
-    val reduceAnimation = rememberReducedMotion()
     val selected = selectedIndex.takeIf { it in options.indices }
 
     BoxWithConstraints(
