@@ -12,27 +12,10 @@ android {
         applicationId = "com.yuno"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.2.0-sakuga-preview"
         buildConfigField("String", "GITHUB_RELEASES_REPO", "\"danielkanan/Yuno\"")
-    }
-
-    // Independent installable variants; both keep Yuno's player, storage and source compatibility.
-    // The UI is native Compose. The glass substrate is optional per flavor and per user.
-    flavorDimensions += "visual"
-    productFlavors {
-        create("glassSakuga") {
-            dimension = "visual"
-            applicationIdSuffix = ".glass.sakuga"
-            versionNameSuffix = "-glass-sakuga"
-            buildConfigField("boolean", "DEFAULT_LIQUID_GLASS", "true")
-        }
-        create("originalSakuga") {
-            dimension = "visual"
-            applicationIdSuffix = ".original.sakuga"
-            versionNameSuffix = "-original-sakuga"
-            buildConfigField("boolean", "DEFAULT_LIQUID_GLASS", "false")
-        }
+        buildConfigField("boolean", "DEFAULT_LIQUID_GLASS", "false")
     }
 
     buildTypes {
