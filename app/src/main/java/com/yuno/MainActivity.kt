@@ -742,7 +742,7 @@ fun YunoApp() {
         if (showRail) {
             NavRail(
                 selected = tab,
-                tabs = Tab.entries.filter { it != Tab.Shorts || ShortsSetting.enabled },
+                tabs = TabLayoutSetting.ordered().filter { it != Tab.Shorts || ShortsSetting.enabled },
                 onSelect = { t ->
                     player.expanded = false
                     showNowPlaying = false
@@ -823,7 +823,7 @@ fun YunoApp() {
                 }
             }
         }
-        val shownTabs = Tab.entries.filter { it != Tab.Shorts || ShortsSetting.enabled }
+        val shownTabs = TabLayoutSetting.ordered().filter { it != Tab.Shorts || ShortsSetting.enabled }
         val glassChrome = glassOn && !wide
         if (glassChrome) {
             GlassNavBar(

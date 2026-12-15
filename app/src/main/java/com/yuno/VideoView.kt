@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -30,9 +31,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroidSize
@@ -42,6 +45,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -220,6 +224,8 @@ fun VideoContent(
     val view = LocalView.current
     val currentView by rememberUpdatedState(view)
     val fullscreenControlsScrub = fullscreen && !portraitEdgeScrub
+    val cinematicCompact = fullscreen && LocalConfiguration.current.screenHeightDp < 440
+    val cinematicRailHeight = if (cinematicCompact) 92.dp else 114.dp
     val scrubbing = state.scrubDragging
     val scrubPreviewMs = state.scrubPreviewMs
     val zoomTarget = if (fullscreen && state.zoomedToFill) 1f else 0f
@@ -531,7 +537,11 @@ fun VideoContent(
                     ),
                 ),
             )
-            // Skipii's on-video controls: tonal tiles, seek step from Settings, cards in fullscreen.
+            // Euthopiar-inspired cinema mode: protect the picture and put utilities in
+            // a compact bottom rail, never over the seek/play gesture zones.
+            if (fullscreen) {
+                CinematicRail(cinematicRailHeight)
+            }
             val tool = if (fullscreen) 40.dp else 36.dp
             val inset = if (fullscreen) Modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = 12.dp, vertical = 8.dp) else Modifier
             val dropAnchors = remember { arrayOfNulls<LayoutCoordinates>(4) }
@@ -546,6 +556,7 @@ fun VideoContent(
                 drop = if (drop == kind) null else kind
                 return true
             }
+            val stickySpeed = PlaybackSpeed.remember && !PlaybackSpeed.isNormal(state.speed)
             Box(Modifier.fillMaxSize().then(inset).onGloballyPositioned { dropAnchors[0] = it }) {
                 Row(
                     Modifier.align(Alignment.TopStart).fillMaxWidth().padding(10.dp),
@@ -553,6 +564,9 @@ fun VideoContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (fullscreen) {
+                        OverlayTile("Back to player", enabled, tool, onClick = onToggleFullscreen) { ink ->
+                            Icon(Icons.Rounded.ArrowBack, null, tint = ink, modifier = Modifier.size(21.dp))
+                        }
                         Text(
                             state.current?.title.orEmpty(),
                             color = Color.White,
@@ -565,7 +579,7 @@ fun VideoContent(
                     } else {
                         Spacer(Modifier.weight(1f))
                     }
-                    val stickySpeed = PlaybackSpeed.remember && !PlaybackSpeed.isNormal(state.speed)
+                    if (!fullscreen) {
                     OverlayPill(
                         PlaybackSpeed.label(state.speed) + "×", stringResource(R.string.video_playback_speed), enabled, tool, filled = stickySpeed,
                         modifier = Modifier.onGloballyPositioned { dropAnchors[2] = it },
@@ -593,35 +607,46 @@ fun VideoContent(
                             if (!toggleDrop(DropKind.Quality, 1)) state.sheet = PlayerSheet.Quality
                         }
                     }
+                    }
                     if (pip?.supported == true) {
                         OverlayTile(stringResource(R.string.video_pip), enabled, tool, onClick = {
                             controlsVisible = false
                             if (!pip.enter(state.videoAspect)) state.actionMessage = str(R.string.video_pip_off)
                         }) { ink -> Icon(Icons.Rounded.PictureInPictureAlt, null, tint = ink, modifier = Modifier.size(tool * 0.5f)) }
                     }
+                    if (fullscreen) {
+                        OverlayTile(stringResource(R.string.video_exit_fullscreen), enabled, tool, onClick = onToggleFullscreen) { ink ->
+                            Icon(Icons.Rounded.FullscreenExit, null, tint = ink, modifier = Modifier.size(21.dp))
+                        }
+                    }
                 }
-                val seek = if (fullscreen) 60.dp else 51.dp
+                val seek = if (fullscreen) 48.dp else 51.dp
                 val canSeek = enabled && (!state.live || state.liveDvr)
                 Row(
                     modifier = Modifier.align(Alignment.Center),
-                    horizontalArrangement = Arrangement.spacedBy(if (fullscreen) 32.dp else 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (fullscreen) 10.dp else 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OverlaySeek(-1, canSeek, seek) { touched(); state.seekBy(-SeekStep.ms) }
+                    OverlaySeek(-1, canSeek, seek, cinematic = fullscreen) { touched(); state.seekBy(-SeekStep.ms) }
                     OverlayPlay(
                         playing = state.isPlaying,
                         buffering = state.isBuffering || (state.loading && state.details == null),
-                        size = if (fullscreen) 78.dp else 66.dp,
+                        size = if (fullscreen) 56.dp else 66.dp,
+                        cinematic = fullscreen,
                         enabled = enabled,
                     ) { touched(); state.togglePlay() }
-                    OverlaySeek(1, canSeek, seek) { touched(); state.seekBy(SeekStep.ms) }
+                    OverlaySeek(1, canSeek, seek, cinematic = fullscreen) { touched(); state.seekBy(SeekStep.ms) }
                 }
                 Column(
                     Modifier.align(Alignment.BottomStart).fillMaxWidth()
                         .padding(
-                            start = 14.dp,
-                            end = 8.dp,
-                            bottom = EdgeScrubTimeRowBottomPad + if (fullscreenControlsScrub) FullscreenControlsLift else 0.dp,
+                            start = if (fullscreen) 34.dp else 14.dp,
+                            end = if (fullscreen) 34.dp else 8.dp,
+                            bottom = if (fullscreenControlsScrub) {
+                                if (cinematicCompact) 75.dp else 94.dp
+                            } else {
+                                EdgeScrubTimeRowBottomPad
+                            },
                         ),
                 ) {
                     val shownMs = state.scrubPreviewMs ?: state.positionMs
@@ -651,17 +676,72 @@ fun VideoContent(
                         state.askSegment?.let { segment ->
                             SkipSegmentPill(segment, enabled = true) { touched(); state.skipSegment(segment) }
                         }
-                        if (state.queue.isNotEmpty()) {
-                            OverlayTile(stringResource(R.string.video_next), enabled, 34.dp, onClick = { touched(); state.playNextUp() }) { ink ->
-                                Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(20.dp))
+                        if (!fullscreen) {
+                            if (state.queue.isNotEmpty()) {
+                                OverlayTile(stringResource(R.string.video_next), enabled, 34.dp, onClick = { touched(); state.playNextUp() }) { ink ->
+                                    Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(20.dp))
+                                }
                             }
-                        }
-                        OverlayTile(stringResource(if (fullscreen) R.string.video_exit_fullscreen else R.string.video_fullscreen), enabled, 34.dp, onClick = onToggleFullscreen) { ink ->
-                            Icon(if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, null, tint = ink, modifier = Modifier.size(21.dp))
+                            OverlayTile(stringResource(R.string.video_fullscreen), enabled, 34.dp, onClick = onToggleFullscreen) { ink ->
+                                Icon(Icons.Rounded.Fullscreen, null, tint = ink, modifier = Modifier.size(21.dp))
+                            }
                         }
                     }
                 }
                 if (fullscreen) {
+                    val chip = if (cinematicCompact) 32.dp else 36.dp
+                    val glass = LocalLiquidGlassEnabled.current
+                    val capsuleColor = if (glass) Color(0xB4233048) else Color(0xF2F7F6FF)
+                    Row(
+                        Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                            .padding(start = 29.dp, end = 29.dp, bottom = 16.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (state.details?.chapters?.isNotEmpty() == true) {
+                            OverlayPill("Chapters", "Chapters", enabled, chip, tile = capsuleColor) {
+                                touched()
+                                // The existing chapter sheet belongs to PlayerScreen; return to
+                                // portrait first instead of creating a second, unsynchronized sheet.
+                                onToggleFullscreen()
+                                state.sheet = PlayerSheet.Chapters
+                            }
+                        }
+                        if (state.captions.tracks.isNotEmpty()) {
+                            OverlayPill("Subtitles", stringResource(R.string.video_captions), enabled, chip,
+                                filled = state.captions.on, tile = capsuleColor,
+                                modifier = Modifier.onGloballyPositioned { dropAnchors[3] = it },
+                            ) {
+                                touched()
+                                state.captions.turn(true)
+                                toggleDrop(DropKind.Captions, 3)
+                            }
+                        }
+                        OverlayPill(
+                            PlaybackSpeed.label(state.speed) + "×", stringResource(R.string.video_playback_speed),
+                            enabled, chip, filled = stickySpeed, tile = capsuleColor,
+                            modifier = Modifier.onGloballyPositioned { dropAnchors[2] = it },
+                        ) {
+                            touched()
+                            toggleDrop(DropKind.Speed, 2)
+                        }
+                        (state.decodedHeight?.let { "${it}p" } ?: state.details?.quality)?.let { quality ->
+                            OverlayPill(quality, stringResource(R.string.video_quality), enabled, chip,
+                                tile = capsuleColor,
+                                modifier = Modifier.onGloballyPositioned { dropAnchors[1] = it },
+                            ) {
+                                touched()
+                                toggleDrop(DropKind.Quality, 1)
+                            }
+                        }
+                        if (state.queue.isNotEmpty()) {
+                            OverlayPill("Next", stringResource(R.string.video_next), enabled, chip, tile = capsuleColor) {
+                                touched()
+                                state.playNextUp()
+                            }
+                        }
+                    }
                     QualityDrop(state, drop == DropKind.Quality, dropAnchor, dropRoom, onClose = { drop = null })
                     SpeedDrop(state, drop == DropKind.Speed, dropAnchor, dropRoom, onClose = { drop = null })
                     CaptionsDrop(state, drop == DropKind.Captions, dropAnchor, dropRoom, onClose = { drop = null })
@@ -686,7 +766,7 @@ fun VideoContent(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .fullscreenControlsHorizontalInsets()
-                    .padding(bottom = FullscreenScrubBottomPad + FullscreenControlsLift)
+                    .padding(bottom = if (cinematicCompact) 53.dp else 72.dp)
                     .height(FullscreenScrubTouchHeight)
                     .graphicsLayer { alpha = scrubFade }
                 else -> Modifier
@@ -707,7 +787,7 @@ fun VideoContent(
                 edgeToEdge = portraitEdgeScrub,
                 tapToSeek = false,
                 edgeTouchPadAbove = EdgeScrubTouchPadAbove,
-                trackHeight = if (fullscreenControlsScrub) FullscreenScrubTrackHeight else 4.dp,
+                trackHeight = if (fullscreenControlsScrub) 3.dp else 4.dp,
                 touchHeight = when {
                     portraitEdgeScrub -> EdgeScrubTouchHeight
                     fullscreenControlsScrub -> FullscreenScrubTouchHeight
@@ -734,7 +814,7 @@ fun VideoContent(
                     )
                     .padding(
                         bottom = if (fullscreenControlsScrub) {
-                            FullscreenTimeRowBottomFromEdge
+                            if (cinematicCompact) 75.dp else 94.dp
                         } else {
                             EdgeScrubTimeRowBottomPad
                         },
@@ -1109,6 +1189,31 @@ private fun OverlayTile(
     ) { content(if (filled) c.onPrimary else c.onSurface) }
 }
 
+/**
+ * Image-first fullscreen rail derived from the Euthopiar Cinema / Colour Glass
+ * references. Deliberately no realtime video blur: TextureView frame sampling
+ * costs GPU time and can render black on ColorOS 13. Compose's thin translucent
+ * highlights create the glass silhouette without compromising Media3 playback.
+ */
+@Composable
+private fun BoxScope.CinematicRail(height: Dp) {
+    val colourGlass = LocalLiquidGlassEnabled.current
+    val shape = RoundedCornerShape(22.dp)
+    val fill = if (colourGlass) {
+        Brush.verticalGradient(listOf(Color(0xA81A2D49), Color(0xC2141C2D)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xC41A202D), Color(0xE3121927)))
+    }
+    Box(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .height(height)
+            .clip(shape)
+            .background(fill, shape)
+            .border(0.8.dp, Color.White.copy(alpha = if (colourGlass) 0.32f else 0.24f), shape),
+    )
+}
+
 /** A worded control on the video (speed, quality): a capsule [height] tall, otherwise [OverlayTile]'s look. */
 /** MeeTube's live chip: YouTube red, full at the edge, dimmed while a rewindable stream is behind it. */
 @Composable
@@ -1151,13 +1256,23 @@ private fun OverlayPill(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (filled) c.onPrimary else c.onSurface, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(
+            label,
+            color = when {
+                filled -> c.onPrimary
+                tile.luminance() > 0.68f -> Color(0xFF252144)
+                else -> c.onSurface
+            },
+            fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+        )
     }
 }
 
 /** −10 / +10 on the video, as on the pill: the arrow kicks the way it seeks. */
 @Composable
-private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = MaterialTheme.colorScheme.surfaceVariant, onSeek: () -> Unit) {
+private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = MaterialTheme.colorScheme.surfaceVariant, cinematic: Boolean = false, onSeek: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -1172,13 +1287,18 @@ private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = Mat
                 if (!reduced) scope.launch { spin.animateTo(0f, keyframes { durationMillis = 420; side * 50f at 150 }) }
             }
             .clip(CircleShape)
-            .background(tile),
+            .background(if (cinematic) {
+                if (LocalLiquidGlassEnabled.current) Color(0x8832456B) else Color(0xFFF9F8FF)
+            } else tile)
+            .then(if (cinematic) Modifier.border(0.8.dp, Color(0x70B5ABEF), CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             seekIcon(forward = side > 0),
             contentDescription = seekLabel(side),
-            tint = c.onSurface,
+            tint = if (cinematic) {
+                if (LocalLiquidGlassEnabled.current) Color.White else Color(0xFF242043)
+            } else c.onSurface,
             modifier = Modifier.size(size * 0.51f).graphicsLayer { rotationZ = spin.value },
         )
     }
@@ -1186,24 +1306,49 @@ private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = Mat
 
 /** Play / pause on the video: a full-primary circle [size] across (Derek, 2026-10-31); a spinner while loading. */
 @Composable
-private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled: Boolean, onClick: () -> Unit) {
+private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled: Boolean, cinematic: Boolean = false, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
+    val shape = if (cinematic) RoundedCornerShape(16.dp) else CircleShape
     Box(
         Modifier
-            .size(size)
+            .then(if (cinematic) Modifier.width(116.dp).height(size) else Modifier.size(size))
             .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
-            .clip(CircleShape)
-            .background(c.primary),
+            .clip(shape)
+            .background(if (cinematic) {
+                if (LocalLiquidGlassEnabled.current) Color(0x99384D7A) else Color(0xFFF9F8FF)
+            } else c.primary)
+            .then(if (cinematic) Modifier.border(1.dp, Color(0x94B5A6FA), shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
+        val ink = if (cinematic) {
+            if (LocalLiquidGlassEnabled.current) Color.White else Color(0xFF242043)
+        } else c.onPrimary
         if (buffering) {
-            CircularProgressIndicator(color = c.onPrimary, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
+            CircularProgressIndicator(color = ink, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
+        } else if (cinematic) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    stringResource(if (playing) R.string.video_pause else R.string.video_play),
+                    tint = ink,
+                    modifier = Modifier.size(21.dp).squishOn(playing),
+                )
+                Text(
+                    if (playing) "PAUSE" else "PLAY",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = ink,
+                )
+            }
         } else {
             Icon(
                 if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 stringResource(if (playing) R.string.video_pause else R.string.video_play),
-                tint = c.onPrimary,
+                tint = ink,
                 modifier = Modifier.size(size * 0.46f).squishOn(playing),
             )
         }
@@ -1685,11 +1830,11 @@ private fun Scrubber(
     // Controls visible, or a lone drag while they're hidden: red + thumb, no overlay.
     val chromeActive = active || dragging
     val playedColor by animateColorAsState(
-        if (chromeActive) ScrubberActiveRed else played,
+        if (chromeActive) (if (LocalLiquidGlassEnabled.current) Color(0xFFABA3FF) else ScrubberActiveRed) else played,
         tween(160, easing = Motion.Emphasized),
         label = "scrubPlayed",
     )
-    val knobRadius by animateDpAsState(if (dragging) knobDragging else knob, label = "knob")
+    val knobRadius by animateDpAsState(if (dragging) knobDragging else knob, animationSpec = SakugaMotion.responsive(), label = "sakugaKnob")
     val h = if (edgeToEdge) 2.dp else trackHeight
     val insetEnds = !edgeToEdge
     Canvas(
@@ -1764,6 +1909,10 @@ private fun Scrubber(
         if (chromeActive) {
             val knobR = knobRadius.toPx()
             val knobX = (left + trackW * playedFraction).coerceIn(left + knobR, left + trackW - knobR)
+            if (dragging) {
+                drawCircle(playedColor.copy(alpha = 0.12f), radius = knobR * 3.3f, center = Offset(knobX, centerY))
+                drawCircle(playedColor.copy(alpha = 0.22f), radius = knobR * 1.85f, center = Offset(knobX, centerY))
+            }
             drawCircle(playedColor, radius = knobR, center = Offset(knobX, centerY))
         }
     }

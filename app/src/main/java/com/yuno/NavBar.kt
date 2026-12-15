@@ -102,7 +102,7 @@ internal fun tabLabelStyle(): TextStyle =
 /** How far the selection pill stretches along its travel. */
 private const val PillStretch = 0.16f
 private const val PillSquash = 0.5f
-internal val GlassSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 320f)
+internal val GlassSpring = spring<Float>(dampingRatio = 0.74f, stiffness = 450f)
 
 /**
  * Floating capsule: full width minus gutters, every tab showing its label.
@@ -186,7 +186,7 @@ private fun GlassTabRow(
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
     val density = LocalDensity.current
-    val shown = Tab.entries.filter { it != Tab.Shorts || ShortsSetting.enabled }
+    val shown = TabLayoutSetting.ordered().filter { it != Tab.Shorts || ShortsSetting.enabled }
     val selectedIndex = shown.indexOf(selected).coerceAtLeast(0)
     val glassSpec: AnimationSpec<Float> = if (reduced) snap() else GlassSpring
     val glassOn = LocalLiquidGlassEnabled.current
