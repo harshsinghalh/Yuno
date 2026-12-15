@@ -7,6 +7,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.activity.compose.BackHandler
@@ -1822,15 +1824,36 @@ private fun Scrubber(
     knobDragging: Dp = 9.dp,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
+    var releaseCount by remember { mutableIntStateOf(0) }
+    var releaseDirection by remember { mutableFloatStateOf(1f) }
+    val releaseCrescent = remember { Animatable(0f) }
+    val sakugaSeek = SakugaAppearance.effectsEnabled && !rememberReducedMotion()
+    LaunchedEffect(releaseCount, sakugaSeek) {
+        if (releaseCount > 0 && sakugaSeek) {
+            releaseCrescent.snapTo(1f)
+            releaseCrescent.animateTo(0f, tween(500, easing = Motion.Emphasized))
+        }
+    }
     val currentPositionMs by rememberUpdatedState(positionMs)
     val duration = durationMs.coerceAtLeast(1L)
     val playedFraction = dragFraction ?: (positionMs.toFloat() / duration).coerceIn(0f, 1f)
     val bufferedFraction = (bufferedMs.toFloat() / duration).coerceIn(0f, 1f)
     val dragging = dragFraction != null
+    val thumbFollow by animateFloatAsState(
+        targetValue = playedFraction,
+        animationSpec = if (sakugaSeek && dragging) spring(dampingRatio = 0.73f, stiffness = 420f) else snap(),
+        label = "sakugaPaintedScrubSpring",
+    )
     // Controls visible, or a lone drag while they're hidden: red + thumb, no overlay.
     val chromeActive = active || dragging
     val playedColor by animateColorAsState(
-        if (chromeActive) (if (LocalLiquidGlassEnabled.current) Color(0xFFABA3FF) else ScrubberActiveRed) else played,
+        if (chromeActive) {
+            when {
+                LocalLiquidGlassEnabled.current -> Color(0xFFABA3FF)
+                sakugaSeek -> Color(0xFF8F8DF7)
+                else -> ScrubberActiveRed
+            }
+        } else played,
         tween(160, easing = Motion.Emphasized),
         label = "scrubPlayed",
     )
@@ -1859,8 +1882,10 @@ private fun Scrubber(
                             break
                         }
                         if (!change.pressed) {
-                            if (dragged) onSeek((fraction * durationMs).toLong())
-                            else if (tapToSeek) {
+                            if (dragged) {
+                                onSeek((fraction * durationMs).toLong())
+                                if (sakugaSeek) releaseCount++
+                            } else if (tapToSeek) {
                                 val x = (change.position.x - endInset).coerceIn(0f, width)
                                 onSeek((x / width * durationMs).toLong())
                             }
@@ -1878,6 +1903,7 @@ private fun Scrubber(
                             dragFraction = fraction
                             onPreview((fraction * durationMs).toLong())
                         } else {
+                            releaseDirection = if (delta.x >= 0f) 1f else -1f
                             fraction = if (relativeDrag) {
                                 (fraction + delta.x / width).coerceIn(0f, 1f)
                             } else {
@@ -1908,12 +1934,51 @@ private fun Scrubber(
         }
         if (chromeActive) {
             val knobR = knobRadius.toPx()
-            val knobX = (left + trackW * playedFraction).coerceIn(left + knobR, left + trackW - knobR)
+            val knobX = (left + trackW * (if (sakugaSeek && dragging) thumbFollow else playedFraction))
+                .coerceIn(left + knobR, left + trackW - knobR)
+            val touchX = (left + trackW * playedFraction).coerceIn(left, left + trackW)
+            val lag = (touchX - knobX).coerceIn(-knobR * 3f, knobR * 3f)
             if (dragging) {
                 drawCircle(playedColor.copy(alpha = 0.12f), radius = knobR * 3.3f, center = Offset(knobX, centerY))
                 drawCircle(playedColor.copy(alpha = 0.22f), radius = knobR * 1.85f, center = Offset(knobX, centerY))
+                if (sakugaSeek && abs(lag) > knobR * 0.4f) {
+                    val dir = if (lag >= 0f) 1f else -1f
+                    val tail = Path().apply {
+                        moveTo(knobX, centerY - knobR)
+                        quadraticBezierTo(knobX - dir * knobR * 2.4f, centerY - knobR * 0.9f,
+                            knobX - dir * knobR * 2.1f, centerY)
+                        quadraticBezierTo(knobX - dir * knobR * 2.4f, centerY + knobR * 0.9f,
+                            knobX, centerY + knobR)
+                        close()
+                    }
+                    drawPath(tail, playedColor.copy(alpha = 0.7f))
+                    // Source slider launches a bank of cel smoke behind fast drags.
+                    for (i in 0..4) {
+                        val puffX = knobX - dir * (knobR * 2f + i * knobR * 0.9f)
+                        val puffY = centerY - knobR * (0.4f + (i % 3) * 0.4f)
+                        drawCircle(
+                            color = if (i % 2 == 0) Color.White.copy(alpha = 0.48f) else playedColor.copy(alpha = 0.38f),
+                            radius = knobR * (0.46f + i * 0.09f),
+                            center = Offset(puffX, puffY),
+                        )
+                    }
+                }
             }
             drawCircle(playedColor, radius = knobR, center = Offset(knobX, centerY))
+            if (sakugaSeek && releaseCrescent.value > 0.02f) {
+                val t = 1f - releaseCrescent.value
+                val dir = releaseDirection
+                val sx = knobX + dir * (knobR * 1.5f + t * knobR * 7f)
+                val crescent = Path().apply {
+                    moveTo(sx - dir * knobR, centerY - knobR * 2f)
+                    quadraticBezierTo(sx + dir * knobR * 2.2f, centerY,
+                        sx - dir * knobR, centerY + knobR * 2f)
+                    quadraticBezierTo(sx + dir * knobR * 0.9f, centerY,
+                        sx - dir * knobR, centerY - knobR * 2f)
+                    close()
+                }
+                drawPath(crescent, playedColor.copy(alpha = releaseCrescent.value * 0.7f))
+            }
         }
     }
 }
