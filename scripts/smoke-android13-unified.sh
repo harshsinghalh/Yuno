@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p smoke-results
-pkg="com.yuno"
+pkg="com.yuno.sakuga"
 apk="app/build/outputs/apk/debug/app-debug.apk"
 test -s "$apk"
 adb wait-for-device
@@ -18,7 +18,7 @@ if [[ -z "$pid" ]]; then
   tail -n 200 smoke-results/logcat.txt
   exit 1
 fi
-if grep -E "FATAL EXCEPTION|Process: com.yuno," smoke-results/logcat.txt > smoke-results/fatal.txt; then
+if grep -E "FATAL EXCEPTION|Process: com.yuno.sakuga," smoke-results/logcat.txt > smoke-results/fatal.txt; then
   cat smoke-results/fatal.txt
   exit 1
 fi
