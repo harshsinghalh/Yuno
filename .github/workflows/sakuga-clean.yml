@@ -1,7 +1,7 @@
-name: Yuno Sakuga clean APK
+name: Yuno Sakuga motion v2 APK
 on:
   push:
-    branches: [rebuild/sakuga-clean-20261215]
+    branches: [rebuild/sakuga-motion-v2-20261215]
   workflow_dispatch:
 concurrency:
   group: sakuga-clean-${{ github.ref }}

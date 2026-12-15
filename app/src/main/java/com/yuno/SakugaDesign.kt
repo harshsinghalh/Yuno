@@ -44,7 +44,9 @@ object SakugaDesign {
         Seek("Seek effects", "Directional speed lines on video seek"),
         Refresh("Pull-to-refresh effects", "Elastic liquid silhouette and rotating arc"),
         Navigation("Navigation effects", "Spring travel and landing wedges"),
-        Menu("Menu effects", "Fast seam reveal and settling animation")
+        Menu("Menu effects", "Fast seam reveal and settling animation"),
+        Toggle("Painted switch effects", "Original 43-frame Sakuga switch art"),
+        Segmented("Segmented selection effects", "Flash-step afterimages, skid and landing sparkle")
     }
     enum class Level(val title: String, val amount: Float) {
         Minimal("Minimal", 0f), Original("Original", 1f), Cinematic("Cinematic", 1.35f)

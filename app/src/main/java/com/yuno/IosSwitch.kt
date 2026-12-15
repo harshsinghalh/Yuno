@@ -70,20 +70,22 @@ fun IosSwitch(
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val art = rememberSakugaSwitchArt(checked)
+    val reduce = rememberReducedMotion() || SakugaDesign.strength(SakugaDesign.Effect.Toggle) <= 0f
+    val accent = MaterialTheme.colorScheme.primary
     val position by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 700f),
+        animationSpec = if (reduce) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.78f, stiffness = 700f),
         label = "iosSwitchThumb",
     )
     val stretch by animateFloatAsState(
         targetValue = if (pressed) 1.18f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 900f),
+        animationSpec = if (reduce) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.7f, stiffness = 900f),
         label = "iosSwitchStretch",
     )
     val track by animateColorAsState(
         targetValue = when {
-            checked && dark -> Color(0xFF30D158)
-            checked -> Color(0xFF34C759)
+            checked -> accent
             else -> Color(0xFF8E8E93).copy(alpha = if (dark) 0.36f else 0.22f)
         },
         label = "iosSwitchTrack",
@@ -120,11 +122,10 @@ fun IosSwitch(
                 },
             )
             .size(TrackWidth, TrackHeight)
-            .clip(CircleShape)
-            .background(track),
+            .then(if (art != null) Modifier.paintSakugaSwitch(art) else Modifier.clip(CircleShape).background(track)),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(
+        if (art == null) Box(
             Modifier
                 .graphicsLayer {
                     val travel = (TrackWidth - ThumbWidth - ThumbPadding * 2).toPx()

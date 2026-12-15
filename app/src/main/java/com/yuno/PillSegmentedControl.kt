@@ -1,6 +1,17 @@
 package com.yuno
 
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -67,17 +78,37 @@ fun PillSegmentedControl(
     val style = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val trackColor = TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
-    val pillColor = if (light) Color.White else DARK_PILL
-    val labelColor = if (light) Color.Black else Color.White
-    val reduceAnimation = rememberReducedMotion()
+    val scheme = MaterialTheme.colorScheme
+    val glass = LiquidGlassSetting.enabled
+    val trackColor = scheme.surfaceVariant
+    val pillColor = if (glass) scheme.primaryContainer else scheme.primary
+    val labelColor = scheme.onSurface
+    val activeLabel = if (glass) scheme.onPrimaryContainer else scheme.onPrimary
+    val strength = SakugaDesign.strength(SakugaDesign.Effect.Segmented)
+    val reduceAnimation = rememberReducedMotion() || strength <= 0f
     val selected = selectedIndex.takeIf { it in options.indices }
+    val beat = remember { Animatable(1f) }
+    var last by remember { mutableIntStateOf(selected ?: -1) }
+    var from by remember { mutableIntStateOf(selected ?: -1) }
+    LaunchedEffect(selected, reduceAnimation) {
+        val next = selected ?: -1
+        val before = last
+        last = next
+        if (reduceAnimation || before < 0 || next < 0 || before == next) {
+            beat.snapTo(1f)
+        } else {
+            from = before
+            beat.snapTo(0f)
+            beat.animateTo(1f, tween(480, easing = LinearEasing))
+        }
+    }
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(TrackShape)
-            .background(trackColor),
+            .background(trackColor)
+            .border(if (glass) 0.6.dp else SakugaDesign.outlineWidth, scheme.outline.copy(alpha = if (glass) 0.45f else 0.85f), TrackShape),
     ) {
         val inset = with(density) { TRACK_PADDING.toPx() }
         val labelPadding = with(density) { LABEL_PADDING.toPx() }
@@ -98,7 +129,7 @@ fun PillSegmentedControl(
         val starts = widths.runningFold(inset) { start, width -> start + width }
         val contentWidth = if (scrolls) needed + inset * 2f else viewport
 
-        val motion: AnimationSpec<Float> = if (reduceAnimation) snap() else spring(PILL_DAMPING, Spring.StiffnessMediumLow)
+        val motion: AnimationSpec<Float> = if (reduceAnimation) snap() else spring(dampingRatio = 0.68f, stiffness = 320f)
         val pillStart by animateFloatAsState(selected?.let(starts::get) ?: 0f, motion, label = "segmentStart")
         val pillWidth by animateFloatAsState(selected?.let(widths::get) ?: 0f, motion, label = "segmentWidth")
 
@@ -137,7 +168,43 @@ fun PillSegmentedControl(
             Box(
                 Modifier
                     .width(with(density) { contentWidth.toDp() })
-                    .padding(vertical = TRACK_PADDING),
+                    .padding(vertical = TRACK_PADDING)
+                    .drawBehind {
+                        val t = beat.value * 480f
+                        if (!reduceAnimation && from in widths.indices && selected != null && selected in widths.indices && from != selected && t < 480f) {
+                            val a = starts[from]
+                            val b = starts[selected]
+                            val dir = if (b > a) 1f else -1f
+                            val w = widths[selected]
+                            val h = size.height
+                            if (t in 72f..172f) {
+                                val fade = (1f - ((t-72f)/100f).coerceIn(0f,1f) * 0.45f)
+                                for (i in 0..2) {
+                                    val u = i / 2f
+                                    val gx = a + (b-a)*u
+                                    drawRoundRect(SakugaLilac.copy(alpha = fade * (0.34f + i*0.18f)),
+                                        topLeft = Offset(gx, h*0.08f), size = Size(w*1.08f,h*0.84f),
+                                        cornerRadius = CornerRadius(h*0.42f))
+                                }
+                            }
+                            if (t in 172f..375f) {
+                                val k = ((t-172f)/203f).coerceIn(0f,1f)
+                                val heel = if (dir > 0) b else b+w
+                                for (i in 0..3) {
+                                    val x = heel-dir*(3.dp.toPx()+i*4.dp.toPx()+k*10.dp.toPx())
+                                    drawCircle(SakugaLilac.copy(alpha=(1f-k)*0.65f), (2.2f+i*0.45f).dp.toPx(), Offset(x,h*0.66f-i*2.dp.toPx()))
+                                }
+                            }
+                            if (t in 375f..480f) {
+                                val k = ((t-375f)/105f).coerceIn(0f,1f)
+                                val x = b+w*0.88f
+                                val y = h*0.18f
+                                val d = (2.5f+k*4f).dp.toPx()
+                                drawLine(SakugaPink.copy(alpha=1f-k), Offset(x-d,y), Offset(x+d,y), strokeWidth=1.5.dp.toPx(), cap=StrokeCap.Round)
+                                drawLine(SakugaPink.copy(alpha=1f-k), Offset(x,y-d), Offset(x,y+d), strokeWidth=1.5.dp.toPx(), cap=StrokeCap.Round)
+                            }
+                        }
+                    },
             ) {
                 if (selected != null) {
                     Box(
@@ -173,7 +240,7 @@ fun PillSegmentedControl(
                         Text(
                             text = label,
                             style = style,
-                            color = labelColor,
+                            color = if (index == selected) activeLabel else labelColor,
                             maxLines = 1,
                             softWrap = false,
                         )
