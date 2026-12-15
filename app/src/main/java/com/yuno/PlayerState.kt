@@ -443,6 +443,15 @@ class PlayerState(private val scope: CoroutineScope) {
         player.play()
     }
 
+    fun moveQueueItem(from: Int, to: Int, expected: List<String>) {
+        val player = controller ?: return
+        if (from == to || from !in expected.indices || to !in expected.indices) return
+        val start = player.currentMediaItemIndex + 1
+        val actual = (start until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+        if (actual != expected) return
+        player.moveMediaItem(start + from, start + to)
+    }
+
     fun removeFromQueue(index: Int) {
         val player = controller ?: return
         player.removeMediaItem(player.currentMediaItemIndex + 1 + index)

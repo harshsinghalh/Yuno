@@ -399,6 +399,7 @@ fun QueueSheet(player: PlayerState, onDismiss: () -> Unit) {
     /** Ms into the rows' staggered slide; on the animation clock so the close never starts early. */
     val sweep = remember { Animatable(0f) }
     val rows = leavingRows ?: player.queue
+    val stackMotion = gestureMotion(SakugaDesign.Effect.Notify)
     /** 0 = the list, 1 = the empty state; between, the space closes from one height to the other. */
     val emptied = remember { Animatable(if (player.queue.isEmpty()) 1f else 0f, visibilityThreshold = 0.0005f) }
     LaunchedEffect(player.queue.isEmpty()) {
@@ -435,10 +436,13 @@ fun QueueSheet(player: PlayerState, onDismiss: () -> Unit) {
                         // Top to bottom, one after another, counted from the first row on screen.
                         val order = (index - listState.firstVisibleItemIndex).coerceAtLeast(0)
                         SlideAway(slide = { Motion.Exit.transform(((sweep.value - SlideAwayStaggerMs * order) / SlideAwayMs).coerceIn(0f, 1f)) }) {
-                            Box(Modifier.padding(horizontal = PageGutter)) {
+                            Box(Modifier.padding(horizontal = PageGutter).sakugaStackTrail { if(stackMotion && leavingRows != null) ((sweep.value - SlideAwayStaggerMs*order)/SlideAwayMs).coerceIn(0f,1f) else 0f }) {
                                 VideoRow(video, onClick = { player.playFromQueue(index); onDismiss() }) {
-                                    Box(Modifier.size(40.dp).pressable { player.removeFromQueue(index) }, contentAlignment = Alignment.Center) {
-                                        Icon(SfIcons.Close, "Remove from queue", tint = c.onSurfaceVariant)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        SakugaQueueHandle(index,rows.map { it.id },listState,leavingRows == null,player::moveQueueItem)
+                                        Box(Modifier.size(40.dp).pressable(enabled = leavingRows == null) { player.removeFromQueue(index) }, contentAlignment = Alignment.Center) {
+                                            Icon(SfIcons.Close, "Remove from queue", tint = c.onSurfaceVariant)
+                                        }
                                     }
                                 }
                             }

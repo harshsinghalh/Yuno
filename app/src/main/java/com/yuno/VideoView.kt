@@ -828,6 +828,7 @@ private fun HoldSpeedPill(modifier: Modifier = Modifier) {
         fontWeight = FontWeight.Black,
         lineHeight = 13.sp,
         modifier = modifier
+            .sakugaHoldAura()
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.55f))
             .padding(horizontal = 12.dp, vertical = 4.dp),

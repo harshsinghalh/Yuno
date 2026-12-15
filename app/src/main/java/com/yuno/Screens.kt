@@ -826,6 +826,7 @@ internal fun SearchBarField(
     )
     Row(
         Modifier.fillMaxSize()
+            .sakugaCommandFocus(focused)
             .border(
                 if (glass) (0.5f + focusAmount * 0.7f).dp else SakugaDesign.outlineWidth,
                 if (glass) c.primary.copy(alpha = 0.25f + focusAmount * 0.40f)

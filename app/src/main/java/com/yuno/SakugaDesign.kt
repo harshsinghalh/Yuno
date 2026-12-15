@@ -56,7 +56,15 @@ object SakugaDesign {
         Progress("Progress effects", "Storm-cloud leading edge and completion burst"),
         Copy("Copy effects", "Shutter impact, starburst and English confirmation"),
         Stepper("Numeric step effects", "Stacked afterimages and vertical motion lines"),
-        Dial("Speed ruler effects", "Redline arc and rising energy sparks")
+        Dial("Speed ruler effects", "Redline arc and rising energy sparks"),
+        Composer("Comment composer effects", "Caret crystals and launch plume"),
+        Accordion("Accordion effects", "Wind-ribbon unfold and closing snap"),
+        Swipe("Swipe deck effects", "Direction-linked edge smears"),
+        Hold("Hold-speed effects", "Suction lines and release shards"),
+        Popover("Popover effects", "Cylindrical unfold and smoke ring"),
+        Notify("Stack clearing effects", "Staggered row flight and exhaust"),
+        Sortable("Queue sorting effects", "Drag target brackets and lift"),
+        Command("Search focus effects", "Manga focus lines")
     }
     enum class Level(val title: String, val amount: Float) {
         Minimal("Minimal", 0f), Original("Original", 1f), Cinematic("Cinematic", 1.35f)

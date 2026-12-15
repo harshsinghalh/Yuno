@@ -287,7 +287,7 @@ fun PlayerScreen(
                                 )
                             }
                         }
-                        if (descriptionOpen && details != null) {
+                        if (details != null) SakugaFold(descriptionOpen) {
                             Text(
                                 details.description,
                                 modifier = Modifier.padding(top = 10.dp),

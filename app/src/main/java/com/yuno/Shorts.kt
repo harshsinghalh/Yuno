@@ -1322,7 +1322,7 @@ private fun ShortsPager(shorts: ShortsState, overlayBottom: Dp, barProgress: () 
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { shorts.select(it) } }
     VerticalPager(
         state = pager,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().sakugaSwipeTrail { if (pager.isScrollInProgress) pager.currentPageOffsetFraction else 0f },
         // The pages either side are composed, so their views (and loaded first frames) are ready mid-swipe.
         beyondViewportPageCount = 1,
         key = { shorts.items.getOrNull(it)?.id ?: it },

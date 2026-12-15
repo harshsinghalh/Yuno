@@ -84,6 +84,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -540,7 +544,14 @@ private fun Composer(state: CommentsState) {
     val focus = LocalFocusManager.current
     val view = LocalView.current
     val requester = remember { FocusRequester() }
+    var editor by remember { mutableStateOf(TextFieldValue(state.draft,TextRange(state.draft.length))) }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var typingPulse by remember { mutableStateOf(0) }
+    var sendPulse by remember { mutableStateOf(0) }
+    SideEffect { if (editor.text != state.draft) editor=TextFieldValue(state.draft,TextRange(state.draft.length)) }
     fun send() {
+        if (state.draft.isBlank() || state.posting) return
+        sendPulse++
         focus.clearFocus(force = true)
         keyboard?.hide()
         view.postDelayed({
@@ -569,14 +580,23 @@ private fun Composer(state: CommentsState) {
                     Text(stringResource(if (state.replyingTo != null) R.string.comments_add_reply else R.string.comments_add_comment), color = c.onSurfaceVariant, fontSize = 15.sp)
                 }
                 BasicTextField(
-                    value = state.draft,
-                    onValueChange = { state.draft = it },
+                    value = editor,
+                    onValueChange = { next ->
+                        if (editor.text != next.text) typingPulse++
+                        editor = next
+                        state.draft = next.text
+                    },
+                    onTextLayout = { layout=it },
                     textStyle = OwnDirectionText.merge(TextStyle(color = c.onSurface, fontSize = 15.sp)),
                     cursorBrush = SolidColor(c.primary),
                     maxLines = 5,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, capitalization = KeyboardCapitalization.Sentences),
                     keyboardActions = KeyboardActions(onSend = { send() }, onDone = { send() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(requester).onPreviewKeyEvent { e ->
+                    modifier = Modifier.fillMaxWidth().focusRequester(requester).sakugaComposerTrail(typingPulse) {
+                        layout?.let { result ->
+                            if (result.layoutInput.text.text == editor.text) result.getCursorRect(editor.selection.end.coerceIn(0,editor.text.length)).center else null
+                        }
+                    }.onPreviewKeyEvent { e ->
                         if (e.key == Key.Enter || e.key == Key.NumPadEnter) {
                             if (e.type == KeyEventType.KeyDown) send()
                             true
@@ -587,7 +607,7 @@ private fun Composer(state: CommentsState) {
             Spacer(Modifier.width(8.dp))
             val canSend = state.draft.isNotBlank() && !state.posting
             Box(
-                Modifier.size(46.dp).pressable(enabled = canSend) { send() }.clip(CircleShape)
+                Modifier.size(46.dp).sakugaSendLaunch(sendPulse).pressable(enabled = canSend) { send() }.clip(CircleShape)
                     .background(if (canSend) c.primary else c.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {

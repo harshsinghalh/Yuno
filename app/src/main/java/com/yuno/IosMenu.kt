@@ -371,7 +371,8 @@ fun <T : Any> IosMenuPopover(
     val open = item != null
 
     val menuStrength = SakugaDesign.strength(SakugaDesign.Effect.Menu)
-    val reduceMotion = rememberReducedMotion() || menuStrength <= 0f
+    val popoverOn = gestureMotion(SakugaDesign.Effect.Popover)
+    val reduceMotion = rememberReducedMotion() || (menuStrength <= 0f && !popoverOn)
     val progress = remember { Animatable(0f) }
     LaunchedEffect(open) {
         if (open) {
@@ -439,6 +440,7 @@ fun <T : Any> IosMenuPopover(
                     )
                     .drawWithContent {
                         drawContent()
+                        if(popoverOn) sakugaPopoverRim(progress.value,open)
                         val p = progress.value.coerceIn(0f,1f)
                         if (!reduceMotion && p > 0f && p < 0.86f) {
                             // The select's katana seam follows actual menu reveal progress.
@@ -512,8 +514,9 @@ fun <T : Any> IosMenuPopover(
                     TransformOrigin(1f, if (dropBelow || hangsDown) 0f else 1f)
                 }
                 val scale = lerp(0.3f, 1f, p)
-                scaleX = scale
-                scaleY = scale
+                scaleX = if(popoverOn) lerp(0.94f,1f,p) else scale
+                scaleY = if(popoverOn) lerp(0.12f,1f,p) else scale
+                rotationX = if(popoverOn) (1f-p)*18f else 0f
             }
         }
         layout(width, height) {

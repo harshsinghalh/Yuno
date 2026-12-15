@@ -1,7 +1,7 @@
-name: Yuno Sakuga front-end depth + NewTube QA
+name: Yuno Sakuga gesture depth + NewTube QA
 on:
   push:
-    branches: [rebuild/sakuga-frontend-depth-20261216]
+    branches: [rebuild/sakuga-gesture-depth-20261216]
   workflow_dispatch:
 concurrency:
   group: sakuga-clean-${{ github.ref }}
