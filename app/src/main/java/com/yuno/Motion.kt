@@ -6,6 +6,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
@@ -102,6 +105,10 @@ fun Modifier.pressable(
     val reduced = rememberReducedMotion()
     val capture = rememberHoldCapture()
     val strength = SakugaDesign.strength(fxKind)
+    val bus = LocalSakugaImpact.current?.takeIf { it.view === view }
+    val word = SakugaDesign.enabled(SakugaDesign.Effect.Lettering)
+    // Plain holder: geometry changes do not recompose every button while scrolling.
+    val bounds = remember { arrayOfNulls<Rect>(1) }
     val motionOn = !reduced && strength > 0f
     val scope = rememberCoroutineScope()
     val burst = remember { Animatable(0f) }
@@ -115,7 +122,7 @@ fun Modifier.pressable(
         animationSpec = if (motionOn) spring(dampingRatio = 0.6f, stiffness = 1400f) else androidx.compose.animation.core.snap(),
         label = "pressScale",
     )
-    val drawn = this.drawWithContent {
+    val drawn = this.onGloballyPositioned { bounds[0] = if(it.isAttached) it.boundsInRoot() else null }.drawWithContent {
         drawContent()
         val p = burst.value.coerceIn(0f, 1f)
         if (p > 0f && strength > 0f && !reduced && !lift && size.minDimension < 110.dp.toPx()) {
@@ -176,9 +183,16 @@ fun Modifier.pressable(
                 }
             },
             onClick = {
-                if (strength > 0f && !reduced && !lift) scope.launch {
-                    burst.snapTo(1f)
-                    burst.animateTo(0f, tween((290f * strength).toInt().coerceAtLeast(140)))
+                if (motionOn && !lift) {
+                    val rect = bounds[0]
+                    val small = rect != null && rect.minDimension < with(density) { 110.dp.toPx() } &&
+                        rect.width < with(density) { 220.dp.toPx() }
+                    if (bus != null && rect != null && small) {
+                        bus.emit(rect,fxKind,fxDirection,strength,word)
+                    } else if (bus == null || !small) scope.launch {
+                        burst.snapTo(1f)
+                        burst.animateTo(0f, tween((290f * strength).toInt().coerceAtLeast(140)))
+                    }
                 }
                 onClick()
             },

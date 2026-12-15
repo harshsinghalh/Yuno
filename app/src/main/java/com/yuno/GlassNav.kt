@@ -146,7 +146,7 @@ fun GlassNavBar(
                 icon = {
                     Icon(
                         imageVector = tab.icon,
-                        contentDescription = tab.label,
+                        contentDescription = null,
                         tint = tint,
                         modifier = Modifier.size(TabIconSize).graphicsLayer {
                             scaleX = tab.iconScale

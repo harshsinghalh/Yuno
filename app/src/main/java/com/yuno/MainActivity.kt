@@ -119,14 +119,19 @@ class MainActivity : ComponentActivity() {
         current?.get()?.takeIf { it !== this && !it.isFinishing }?.finishAndRemoveTask()
         current = WeakReference(this)
         enableEdgeToEdge()
-        // The media notification (and its lock-screen controls) needs this on Android 13+.
+        // Optional notifications: request only once, not on every activity recreation.
+        // Existing users who already denied during completed setup must not see it again.
+        // The Notifications settings page retains the explicit OS settings entry point.
+        val notificationPrefs = getSharedPreferences("notification_prompt", Context.MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !Onboarding.completed && !notificationPrefs.getBoolean("requested", false)
         ) {
+            notificationPrefs.edit().putBoolean("requested", true).commit()
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         NewVideos.takeVideo(intent)?.let { NewVideos.opening = it }
-        setContent { YunoTheme { YunoApp() } }
+        setContent { YunoTheme { SakugaImpactHost { YunoApp() } } }
     }
 
     /** A new-video notification tapped while this window is open (singleTop). */

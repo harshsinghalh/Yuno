@@ -58,6 +58,11 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.yuno.Tab as YunoTab
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -516,6 +521,7 @@ private fun SharedTransitionScope.InlineTab(
                 indication = inlineTab.indication?.invoke(),
                 interactionSource = remember { MutableInteractionSource() }
             )
+            .semantics { (inlineTab.key as? YunoTab)?.let { contentDescription = it.label } }
             .padding(sizes.tabInlineContentPadding)
     ) {
         Tab(
@@ -967,11 +973,14 @@ private fun SharedTransitionScope.ExpandedTabs(
                                 .weight(1f)
                                 .skipToLookaheadSize()
                                 .clip(shapes.tabShape)
-                                .clickable(
+                                .selectable(
+                                    selected = isSelected,
+                                    role = Role.Tab,
                                     onClick = tab.onClick,
                                     indication = tab.indication?.invoke(),
                                     interactionSource = remember { MutableInteractionSource() }
                                 )
+                                .semantics { (tab.key as? YunoTab)?.let { contentDescription = it.label } }
                                 .padding(sizes.tabExpandedContentPadding)
                         )
                     }

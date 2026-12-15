@@ -673,8 +673,10 @@ private fun Modifier.actionEdgePadding(): Modifier = layout { measurable, constr
 fun HeaderActions(onSearch: () -> Unit, onAccount: () -> Unit) {
     val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val tint = if (glass) glassContentColor() else MaterialTheme.colorScheme.onSurface
-    Box(Modifier.size(TopControl).pressable(onClick = onSearch), contentAlignment = Alignment.Center) {
-        Icon(SfIcons.Search, contentDescription = "Search", tint = tint, modifier = Modifier.size(24.dp))
+    SakugaHintAnchor("Search videos") { hint ->
+        Box(Modifier.size(TopControl).pressable(onLongClick=hint,onClick = onSearch), contentAlignment = Alignment.Center) {
+            Icon(SfIcons.Search, contentDescription = "Search", tint = tint, modifier = Modifier.size(24.dp))
+        }
     }
     AccountAction(onAccount)
 }
@@ -697,13 +699,15 @@ fun SearchCircle(onClick: () -> Unit) {
 fun LayoutAction(grid: Boolean, onClick: () -> Unit) {
     val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val tint = if (glass) glassContentColor() else MaterialTheme.colorScheme.onSurface
-    Box(Modifier.size(TopControl).pressable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(
-            if (grid) SfIcons.List else YunoIcons.GridView,
-            contentDescription = if (grid) "List" else "Grid",
-            tint = tint,
-            modifier = Modifier.size(22.dp),
-        )
+    SakugaHintAnchor(if(grid) "Switch to list" else "Switch to grid") { hint ->
+        Box(Modifier.size(TopControl).pressable(onLongClick=hint,onClick = onClick), contentAlignment = Alignment.Center) {
+            Icon(
+                if (grid) SfIcons.List else YunoIcons.GridView,
+                contentDescription = if (grid) "List" else "Grid",
+                tint = tint,
+                modifier = Modifier.size(22.dp),
+            )
+        }
     }
 }
 

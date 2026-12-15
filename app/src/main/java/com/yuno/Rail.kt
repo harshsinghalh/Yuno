@@ -27,6 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +69,7 @@ private fun RailTab(tab: Tab, selected: Boolean, onClick: () -> Unit) {
     val on by animateFloatAsState(if (selected) 1f else 0f, if (reduced) snap() else spring(dampingRatio = 0.7f, stiffness = 700f), label = "railTab")
     val ink by animateColorAsState(if (selected) c.onPrimary else c.onSurfaceVariant, label = "railInk")
     Column(
-        Modifier.width(RailWidth).pressable(onClick = onClick).padding(vertical = 4.dp),
+        Modifier.width(RailWidth).selectable(selected = selected, role = Role.Tab, onClick = onClick).semantics { contentDescription = tab.label }.padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(width = 58.dp, height = 34.dp), contentAlignment = Alignment.Center) {

@@ -11,8 +11,8 @@ android {
         applicationId = "com.yuno.sakuga.newtube"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.2.0-sakuga-gesture-depth-preview"
+        versionCode = 13
+        versionName = "1.2.0-sakuga-motion-qa-preview"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_RELEASES_REPO", "\"harshsinghalh/Yuno\"")
     }

@@ -59,6 +59,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -318,16 +320,17 @@ private fun GlassTabRow(
                         }
                         .then(
                             if (!tabsEnabled) Modifier
-                            else Modifier.clickable(interactionSource = interaction, indication = null) {
+                            else Modifier.selectable(selected = active, role = Role.Tab, interactionSource = interaction, indication = null) {
                                 if (!active) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                                 onSelect(t)
                             },
                         )
+                        .semantics { contentDescription = t.label }
                         .padding(vertical = TabVerticalPadding),
                 ) {
                     Icon(
                         t.icon,
-                        contentDescription = t.label,
+                        contentDescription = null,
                         tint = tint,
                         modifier = Modifier.size(TabIconSize).graphicsLayer {
                             scaleX = scale * t.iconScale

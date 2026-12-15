@@ -64,7 +64,9 @@ object SakugaDesign {
         Popover("Popover effects", "Cylindrical unfold and smoke ring"),
         Notify("Stack clearing effects", "Staggered row flight and exhaust"),
         Sortable("Queue sorting effects", "Drag target brackets and lift"),
-        Command("Search focus effects", "Manga focus lines")
+        Command("Search focus effects", "Manga focus lines"),
+        Lettering("English impact lettering", "English manga words on interaction"),
+        Tooltip("Tooltip effects", "Spring reveal, ink streaks and dust")
     }
     enum class Level(val title: String, val amount: Float) {
         Minimal("Minimal", 0f), Original("Original", 1f), Cinematic("Cinematic", 1.35f)
