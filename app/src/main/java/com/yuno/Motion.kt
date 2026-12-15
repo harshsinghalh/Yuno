@@ -94,6 +94,7 @@ fun Modifier.pressable(
      */
     liftPadding: PaddingValues = PaddingValues(),
     onLongClick: (() -> Unit)? = null,
+    fxKind: SakugaFxKind = SakugaFxKind.Impact,
     onClick: () -> Unit,
 ): Modifier = composed {
     val view = LocalView.current
@@ -178,7 +179,7 @@ fun Modifier.pressable(
                 }
                 if (!reduced && fxLevel > 0f && controlSize.x > 0f && controlSize.y > 0f) {
                     SakugaFxBus.impact(
-                        SakugaBurst(screenCenter, controlSize.x, controlSize.y, fxLevel)
+                        SakugaBurst(screenCenter, controlSize.x, controlSize.y, fxLevel, fxKind)
                     )
                 }
                 onClick()
