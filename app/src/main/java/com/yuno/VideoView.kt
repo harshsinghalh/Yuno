@@ -1180,16 +1180,19 @@ private fun OverlayTile(
 ) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
+    val original = SakugaAppearance.style == SakugaAppearance.Style.Original
+    val surface = if (original && !filled && tile == c.surfaceVariant) Color(0xFFF9F8FF) else tile
+    val ink = if (filled) c.onPrimary else if (surface.luminance() > 0.68f) Color(0xFF292044) else c.onSurface
     Box(
         modifier
             .squishOn(filled)
             .size(size)
             .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
             .clip(CircleShape)
-            .background(if (filled) c.primary else tile)
+            .background(if (filled) c.primary else surface)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { content(if (filled) c.onPrimary else c.onSurface) }
+    ) { content(ink) }
 }
 
 /**
@@ -1247,6 +1250,8 @@ private fun OverlayPill(
 ) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
+    val original = SakugaAppearance.style == SakugaAppearance.Style.Original
+    val surface = if (original && !filled && tile == c.surfaceVariant) Color(0xFFF9F8FF) else tile
     Box(
         modifier
             .squishOn(filled)
@@ -1254,7 +1259,7 @@ private fun OverlayPill(
             .widthIn(min = height)
             .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
             .clip(CircleShape)
-            .background(if (filled) c.primary else tile)
+            .background(if (filled) c.primary else surface)
             .padding(horizontal = 11.dp)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
@@ -1263,7 +1268,7 @@ private fun OverlayPill(
             label,
             color = when {
                 filled -> c.onPrimary
-                tile.luminance() > 0.68f -> Color(0xFF252144)
+                surface.luminance() > 0.68f -> Color(0xFF252144)
                 else -> c.onSurface
             },
             fontSize = 12.sp,
