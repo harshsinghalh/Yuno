@@ -37,7 +37,7 @@ import kotlin.math.sin
  * English "BAM!" replaces the traced katakana. The original brush-path parity
  * remains tracked separately; these native geometries are not exact traced art.
  */
-internal enum class SakugaFxKind { Impact, SeekForward, SeekBack, SwitchTab, PullRefresh, Toggle }
+enum class SakugaFxKind { Impact, SeekForward, SeekBack, SwitchTab, PullRefresh, Toggle }
 
 internal data class SakugaBurst(
     val center: Offset,
