@@ -47,7 +47,12 @@ jobs:
           gradle :app:assembleDebug --console=plain
       - name: Cold launch unified APK on Android 13
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # Hosted runner has no /dev/kvm. Upstream Android emulator requires
+          # explicit consent to software TCG emulation when -accel off is set.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
+          emulator-boot-timeout: 1200
           api-level: 33
           target: google_apis
           arch: x86_64
