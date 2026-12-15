@@ -318,7 +318,7 @@ internal fun SakugaCopyRow(value: String, modifier: Modifier=Modifier) {
     }
     Row(modifier.fillMaxWidth().heightIn(min=48.dp).clickable(role=Role.Button) {
         copied=runCatching {
-            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Video link",value))
+            requireNotNull(context.getSystemService(ClipboardManager::class.java)).setPrimaryClip(ClipData.newPlainText("Video link",value))
         }.isSuccess
         sequence++
     }.padding(horizontal=16.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {

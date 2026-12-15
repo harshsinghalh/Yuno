@@ -37,3 +37,8 @@ The previous build was reviewed from its actual Android 13 Home screenshot and n
 | dial | playback speed ruler | new energy arc and sparks; not a full rotary dial |
 
 All new effects are individually configurable, respect system reduced motion, and preserve real application callbacks. Do not claim complete original animation fidelity or full 30-component port from this table. Native equivalents are intentional adaptations, not verbatim web implementations (except toggle art).
+
+## Regression and stress tests
+- Production composables: 30 rounds × 4 touch interactions × 4 skin/theme combinations = 480 rapid selections. Manual clock overlaps animation lifetimes, verifies callback count and final state, and captures four screenshots. Test minimal/off path and 24 real search-field edits.
+- Actual app: 3 Home/Library/search cycles per skin/theme = 12 cycles, real text input and pull gesture; screenshot captures of Home and search in each appearance. Existing first-run and live NewTube tests must pass first.
+- Test fixture screenshots and accessibility/functional stress are not proof of original animation fidelity, performance on a physical phone, or absence of all jank. Original frame-by-frame reference comparisons, profiler/thermal tests, and the remaining ports are still required.

@@ -1,7 +1,7 @@
-name: Yuno NewTube Core integration preview
+name: Yuno Sakuga front-end depth + NewTube QA
 on:
   push:
-    branches: [rebuild/newtube-core-20261215]
+    branches: [rebuild/sakuga-frontend-depth-20261216]
   workflow_dispatch:
 concurrency:
   group: sakuga-clean-${{ github.ref }}
@@ -64,7 +64,7 @@ jobs:
   smoke:
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -93,7 +93,7 @@ jobs:
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: false
           emulator-boot-timeout: 900
-          script: bash scripts/smoke-sakuga-clean.sh && bash scripts/test-newtube-guest.sh
+          script: bash scripts/smoke-sakuga-clean.sh && bash scripts/test-newtube-guest.sh && bash scripts/test-sakuga-frontend.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
