@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Rect
 import android.graphics.RectF
-import android.util.Base64
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -50,10 +49,8 @@ private object SakugaToggleArt {
         cached?.let { return it }
         return synchronized(this) {
             cached ?: runCatching {
-                val encoded = context.resources.openRawResource(R.raw.sakuga_toggle_original_43)
-                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val bytes = Base64.decode(encoded.trim(), Base64.DEFAULT)
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                // Decode the upstream sprite directly. Avoid base64 parse/copy on startup.
+                BitmapFactory.decodeResource(context.resources, R.drawable.sakuga_toggle_sheet)
             }.getOrNull()?.also { cached = it }
         }
     }
