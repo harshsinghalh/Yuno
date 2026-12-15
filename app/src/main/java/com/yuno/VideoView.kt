@@ -1298,15 +1298,16 @@ private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = Mat
 private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled: Boolean, cinematic: Boolean = false, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
+    val shape = if (cinematic) RoundedCornerShape(16.dp) else CircleShape
     Box(
         Modifier
-            .size(size)
+            .then(if (cinematic) Modifier.width(116.dp).height(size) else Modifier.size(size))
             .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
-            .clip(CircleShape)
+            .clip(shape)
             .background(if (cinematic) {
                 if (LocalLiquidGlassEnabled.current) Color(0x99384D7A) else Color(0xFFF9F8FF)
             } else c.primary)
-            .then(if (cinematic) Modifier.border(1.dp, Color(0x94B5A6FA), CircleShape) else Modifier),
+            .then(if (cinematic) Modifier.border(1.dp, Color(0x94B5A6FA), shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         val ink = if (cinematic) {
@@ -1314,6 +1315,24 @@ private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled:
         } else c.onPrimary
         if (buffering) {
             CircularProgressIndicator(color = ink, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
+        } else if (cinematic) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    stringResource(if (playing) R.string.video_pause else R.string.video_play),
+                    tint = ink,
+                    modifier = Modifier.size(21.dp).squishOn(playing),
+                )
+                Text(
+                    if (playing) "PAUSE" else "PLAY",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = ink,
+                )
+            }
         } else {
             Icon(
                 if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
