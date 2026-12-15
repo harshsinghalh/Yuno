@@ -99,6 +99,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1665,6 +1666,10 @@ private fun Scrubber(
     knobDragging: Dp = 9.dp,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
+    var dragSpeed by remember { mutableStateOf(0f) }
+    val fx = SakugaDesign.strength(SakugaDesign.Effect.Slider)
+    val reduced = rememberReducedMotion() || fx <= 0f
+    val glass = LocalLiquidGlassEnabled.current
     val currentPositionMs by rememberUpdatedState(positionMs)
     val duration = durationMs.coerceAtLeast(1L)
     val playedFraction = dragFraction ?: (positionMs.toFloat() / duration).coerceIn(0f, 1f)
@@ -1672,8 +1677,22 @@ private fun Scrubber(
     val dragging = dragFraction != null
     // Controls visible, or a lone drag while they're hidden: red + thumb, no overlay.
     val chromeActive = active || dragging
+    val shownFraction by animateFloatAsState(
+        playedFraction,
+        animationSpec = if (dragging && !reduced) spring(dampingRatio = 0.76f, stiffness = 480f) else tween(0),
+        label = "sakugaSliderVisual"
+    )
+    val finish = remember { Animatable(0f) }
+    var wasDragging by remember { mutableStateOf(false) }
+    LaunchedEffect(dragging, reduced) {
+        if (!dragging && wasDragging && !reduced) {
+            finish.snapTo(1f)
+            finish.animateTo(0f, tween(300))
+        } else finish.snapTo(0f)
+        wasDragging = dragging
+    }
     val playedColor by animateColorAsState(
-        if (chromeActive) ScrubberActiveRed else played,
+        if (chromeActive) (if (glass) Color(0xFFB0BBFF) else Color(0xFFAD86F5)) else played,
         tween(160, easing = Motion.Emphasized),
         label = "scrubPlayed",
     )
@@ -1695,6 +1714,7 @@ private fun Scrubber(
                     var fraction = (currentPositionMs.toFloat() / duration).coerceIn(0f, 1f)
                     var dragged = false
                     var slopAccum = Offset.Zero
+                    try {
                     while (true) {
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id } ?: run {
@@ -1712,6 +1732,7 @@ private fun Scrubber(
                             break
                         }
                         val delta = change.positionChange()
+                        dragSpeed = dragSpeed * 0.7f + (delta.x / width).coerceIn(-0.2f, 0.2f) * 0.3f
                         if (!dragged) {
                             slopAccum += delta
                             if (slopAccum.getDistance() < slop) continue
@@ -1730,6 +1751,11 @@ private fun Scrubber(
                             onPreview((fraction * durationMs).toLong())
                         }
                         change.consume()
+                    }
+                    } finally {
+                        dragFraction = null
+                        dragSpeed = 0f
+                        if (dragged) onDraggingChanged(false)
                     }
                 }
             },
@@ -1751,8 +1777,29 @@ private fun Scrubber(
         }
         if (chromeActive) {
             val knobR = knobRadius.toPx()
-            val knobX = (left + trackW * playedFraction).coerceIn(left + knobR, left + trackW - knobR)
-            drawCircle(playedColor, radius = knobR, center = Offset(knobX, centerY))
+            val safeRadius = knobR.coerceAtMost(trackW.coerceAtLeast(0f) / 2f)
+            val knobX = (left + trackW * shownFraction).coerceIn(left + safeRadius, left + trackW - safeRadius)
+            val lag = ((playedFraction-shownFraction)*trackW).coerceIn(-18.dp.toPx(),18.dp.toPx())
+            if (dragging && !reduced && kotlin.math.abs(dragSpeed) > 0.003f) {
+                val dir = if (dragSpeed >= 0f) 1f else -1f
+                val speed = (kotlin.math.abs(dragSpeed)*30f).coerceIn(0f,1f)
+                for (i in 1..4) {
+                    val x = knobX-dir*(safeRadius+i*4.dp.toPx())
+                    val y0 = centerY - (i%2)*2.dp.toPx()
+                    drawCircle(SakugaLilac.copy(alpha=(0.65f-i*0.09f)*speed), (1.8f+i*0.55f).dp.toPx(), Offset(x,y0))
+                }
+                drawLine(playedColor.copy(alpha=0.72f), Offset(knobX,centerY),
+                    Offset(knobX+lag,centerY),strokeWidth=safeRadius*1.5f,cap=StrokeCap.Round)
+            }
+            if (finish.value > 0f && !reduced) {
+                val q = finish.value
+                val radius = safeRadius + (1f-q)*12.dp.toPx()
+                drawCircle(SakugaPink.copy(alpha=q*0.65f),radius,Offset(knobX,centerY),
+                    style=androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+            }
+            drawCircle(playedColor, radius = safeRadius, center = Offset(knobX, centerY))
+            if (glass && safeRadius > 1f) drawCircle(Color.White.copy(alpha=0.72f), radius=safeRadius*0.42f,
+                center=Offset(knobX-safeRadius*0.23f,centerY-safeRadius*0.23f))
         }
     }
 }

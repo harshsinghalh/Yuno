@@ -46,7 +46,9 @@ object SakugaDesign {
         Navigation("Navigation effects", "Spring travel and landing wedges"),
         Menu("Menu effects", "Fast seam reveal and settling animation"),
         Toggle("Painted switch effects", "Original 43-frame Sakuga switch art"),
-        Segmented("Segmented selection effects", "Flash-step afterimages, skid and landing sparkle")
+        Segmented("Segmented selection effects", "Flash-step afterimages, skid and landing sparkle"),
+        Input("Search input effects", "Caret dust, focus border and entry motion"),
+        Slider("Timeline slider effects", "Spring-follow thumb, teardrop smear and directional clouds")
     }
     enum class Level(val title: String, val amount: Float) {
         Minimal("Minimal", 0f), Original("Original", 1f), Cinematic("Cinematic", 1.35f)

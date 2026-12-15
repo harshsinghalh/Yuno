@@ -46,7 +46,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -366,7 +368,8 @@ fun <T : Any> IosMenuPopover(
     val (menuItem, menuAnchor) = shown
     val open = item != null
 
-    val reduceMotion = rememberReducedMotion()
+    val menuStrength = SakugaDesign.strength(SakugaDesign.Effect.Menu)
+    val reduceMotion = rememberReducedMotion() || menuStrength <= 0f
     val progress = remember { Animatable(0f) }
     LaunchedEffect(open) {
         if (open) {
@@ -431,7 +434,20 @@ fun <T : Any> IosMenuPopover(
                         backdrop = backdrop,
                         hazeState = hazeState,
                         castsShadow = false,
-                    ),
+                    )
+                    .drawWithContent {
+                        drawContent()
+                        val p = progress.value.coerceIn(0f,1f)
+                        if (!reduceMotion && p > 0f && p < 0.86f) {
+                            // The select's katana seam follows actual menu reveal progress.
+                            val a = (1f-p/0.86f).coerceIn(0f,1f)
+                            val y = size.height*p
+                            drawLine(SakugaLilac.copy(alpha=a*0.85f), Offset(0f,y+8.dp.toPx()),
+                                Offset(size.width,y-8.dp.toPx()), strokeWidth=(2.2f*menuStrength).dp.toPx(), cap=StrokeCap.Round)
+                            drawLine(SakugaPink.copy(alpha=a*0.65f), Offset(size.width*0.18f,y+10.dp.toPx()),
+                                Offset(size.width*0.86f,y-6.dp.toPx()), strokeWidth=1.dp.toPx())
+                        }
+                    },
                 propagateMinConstraints = true,
             ) {
                 // The rows in a layer of their own, so the frost is not

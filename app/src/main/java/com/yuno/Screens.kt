@@ -1,5 +1,16 @@
 package com.yuno
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
@@ -781,6 +792,28 @@ internal fun SearchBarField(
 ) {
     val c = MaterialTheme.colorScheme
     val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    // Keep IME composition and caret position intact; no synthetic edits or
+    // particles on programmatic suggestion/history replacement.
+    var editor by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    var focused by remember { mutableStateOf(false) }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var pulse by remember { mutableIntStateOf(0) }
+    val dust = remember { Animatable(0f) }
+    val strength = SakugaDesign.strength(SakugaDesign.Effect.Input)
+    val reduced = rememberReducedMotion() || strength <= 0f
+    val focusAmount by animateFloatAsState(
+        if (focused) 1f else 0f,
+        animationSpec = if (reduced) tween(0) else spring(dampingRatio = 0.75f, stiffness = 580f),
+        label = "sakugaInputFocus"
+    )
+    SideEffect {
+        if (editor.text != query) editor = TextFieldValue(query, TextRange(query.length))
+    }
+    LaunchedEffect(pulse, reduced, focused) {
+        if (pulse == 0 || reduced || !focused) { dust.snapTo(0f); return@LaunchedEffect }
+        dust.snapTo(1f)
+        dust.animateTo(0f, tween((210f * strength).toInt().coerceIn(160, 320)))
+    }
     val hint = if (glass) glassContentColor().copy(alpha = 0.6f) else c.onSurfaceVariant
     val typed = if (glass) glassContentColor() else c.onBackground
     val style = OwnDirectionText.merge(
@@ -792,7 +825,14 @@ internal fun SearchBarField(
         ),
     )
     Row(
-        Modifier.fillMaxSize().padding(start = 8.dp, end = 12.dp),
+        Modifier.fillMaxSize()
+            .border(
+                if (glass) (0.5f + focusAmount * 0.7f).dp else SakugaDesign.outlineWidth,
+                if (glass) c.primary.copy(alpha = 0.25f + focusAmount * 0.40f)
+                else c.outline.copy(alpha = 0.70f + focusAmount * 0.30f),
+                RoundedCornerShape(24.dp)
+            )
+            .padding(start = 8.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -801,6 +841,9 @@ internal fun SearchBarField(
             tint = hint,
             modifier = Modifier
                 .size(32.dp)
+                .graphicsLayer {
+                    if (!reduced) { rotationZ = -8f * focusAmount; scaleX = 1f + 0.07f * focusAmount; scaleY = scaleX }
+                }
                 .clip(CircleShape)
                 .pressable(enabled = query.isNotBlank(), onClick = onSubmit)
                 .padding(6.dp),
@@ -811,8 +854,16 @@ internal fun SearchBarField(
                 Text(placeholder, style = style, color = hint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
+                value = editor,
+                onValueChange = { next ->
+                    val changed = editor.text != next.text
+                    editor = next
+                    if (changed) {
+                        if (focused && !reduced) pulse++
+                        onQueryChange(next.text)
+                    }
+                },
+                onTextLayout = { layout = it },
                 singleLine = true,
                 textStyle = style.merge(TextStyle(color = typed)),
                 cursorBrush = SolidColor(c.primary),
@@ -821,7 +872,33 @@ internal fun SearchBarField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
-                    .onFocusChanged { onFocusChanged(it.isFocused) }
+                    .onFocusChanged { focused = it.isFocused; onFocusChanged(it.isFocused) }
+                    .drawWithContent {
+                        drawContent()
+                        val life = dust.value
+                        if (life > 0f && !reduced && focused) {
+                            val cursor = layout?.let { result ->
+                                result.getCursorRect(editor.selection.end.coerceIn(0, result.layoutInput.text.length))
+                            }
+                            if (cursor != null) {
+                                val x = cursor.left.coerceIn(0f, size.width)
+                                val y = (cursor.top + cursor.bottom) * 0.5f
+                                val travel = (1f-life) * 11.dp.toPx()
+                                for (i in 0..4) {
+                                    val side = if (i % 2 == 0) 1f else -1f
+                                    val at = Offset(x + side * (2.dp.toPx()+travel*(0.5f+i*0.10f)), y - (i%3)*3.dp.toPx() - travel*0.35f)
+                                    drawCircle(SakugaLilac.copy(alpha = life * 0.65f), (1f+i%2*0.5f).dp.toPx(), at)
+                                }
+                                val tip = Offset(x+4.dp.toPx()+travel,y-6.dp.toPx()-travel)
+                                drawPath(Path().apply {
+                                    moveTo(tip.x,tip.y-2.dp.toPx())
+                                    lineTo(tip.x+2.dp.toPx(),tip.y)
+                                    lineTo(tip.x,tip.y+2.dp.toPx())
+                                    close()
+                                }, SakugaPink.copy(alpha=life))
+                            }
+                        }
+                    }
                     .onPreviewKeyEvent { e ->
                         if (e.key == Key.Enter || e.key == Key.NumPadEnter) {
                             if (e.type == KeyEventType.KeyDown) onSubmit()

@@ -12,8 +12,8 @@ android {
         applicationId = "com.yuno.sakuga"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.2.0-sakuga-motion-v2-preview"
+        versionCode = 7
+        versionName = "1.2.0-sakuga-motion-v3-preview"
         buildConfigField("String", "GITHUB_RELEASES_REPO", "\"harshsinghalh/Yuno\"")
     }
 
