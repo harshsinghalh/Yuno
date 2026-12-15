@@ -2,9 +2,9 @@ name: Android 13 launch smoke test
 
 on:
   push:
-    branches: [feature/sakuga-dual-skins-20261215]
+    branches: [feature/sakuga-native-unified-20261215]
     paths:
-      - "scripts/smoke-android13.sh"
+      - "scripts/smoke-android13-unified.sh"
       - ".github/workflows/android13-smoke.yml"
   workflow_dispatch:
 
@@ -35,10 +35,10 @@ jobs:
           fi
           yes | "$TOOL" --licenses >/dev/null || true
           "$TOOL" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
-      - name: Assemble both flavors
+      - name: Assemble unified APK
         run: |
-          gradle :app:assembleGlassSakugaDebug :app:assembleOriginalSakugaDebug --console=plain
-      - name: Cold launch both on Android 13
+          gradle :app:assembleDebug --console=plain
+      - name: Cold launch unified APK on Android 13
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
