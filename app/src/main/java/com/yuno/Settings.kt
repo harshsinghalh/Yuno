@@ -437,8 +437,12 @@ private fun AppearanceBody(search: SettingsSearch) {
                     onClick = {},
                     modifier = Modifier.fillMaxWidth(),
                 )
+                SakugaNativeSlider(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = "Native spring timeline",
+                )
                 Text(
-                    "This demo ports the impact interaction to Compose. Exact traced assets and the other original Sakuga controls are not implemented yet.",
+                    "This demo ports the impact interaction to Compose. The impact and spring slider are native previews. Exact traced assets and other original Sakuga controls remain unimplemented.",
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
