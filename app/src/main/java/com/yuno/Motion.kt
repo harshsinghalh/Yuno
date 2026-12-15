@@ -2,9 +2,13 @@ package com.yuno
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValueCoroutineScope
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -135,11 +139,18 @@ fun Modifier.pressable(
         }
     }
     val layer = if (lift) withImpact else withImpact.graphicsLayer { scaleX = scale; scaleY = scale }
+    var screenCenter by remember { mutableStateOf(Offset.Zero) }
+    var controlSize by remember { mutableStateOf(Offset.Zero) }
+    val tracked = layer.onGloballyPositioned { coordinates ->
+        val pos = coordinates.positionInRoot()
+        screenCenter = Offset(pos.x + coordinates.size.width * 0.5f, pos.y + coordinates.size.height * 0.5f)
+        controlSize = Offset(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())
+    }
     // Disabled: no click handling at all, so taps fall through to what's underneath
     // (a disabled combinedClickable still swallows them — e.g. hidden video controls
     // blocking the tap that should bring them back).
-    if (!enabled) return@composed layer
-    layer
+    if (!enabled) return@composed tracked
+    tracked
         .then(if (lift) Modifier.captureHold(capture) else Modifier)
         .combinedClickable(
             interactionSource = interaction,
@@ -164,6 +175,11 @@ fun Modifier.pressable(
                         impact.snapTo(1f)
                         impact.animateTo(0f, tween((340f * fxLevel).toInt().coerceAtLeast(140)))
                     }
+                }
+                if (!reduced && fxLevel > 0f && controlSize.x > 0f && controlSize.y > 0f) {
+                    SakugaFxBus.impact(
+                        SakugaBurst(screenCenter, controlSize.x, controlSize.y, fxLevel)
+                    )
                 }
                 onClick()
             },
