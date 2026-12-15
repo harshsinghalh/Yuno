@@ -70,7 +70,7 @@ fun rememberReducedMotion(): Boolean {
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.pressable(
     enabled: Boolean = true,
-    pressedScale: Float = 0.94f,
+    pressedScale: Float = SakugaMotion.PressCompression,
     /** A hold lifts this row into the blurred menu. */
     lift: Boolean = false,
     /**
