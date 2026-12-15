@@ -482,13 +482,6 @@ private fun AppearanceBody(search: SettingsSearch) {
                 )
             }
         }
-        if (false && isGlassSupported()) {
-            val glassTitle = stringResource(R.string.settings_liquid_glass)
-            val glassLine = stringResource(R.string.settings_liquid_glass_line)
-            row(glassTitle, glassLine, "blur") {
-                ToggleRow(SfIcons.Appearance, glassTitle, glassLine, LiquidGlassSetting.enabled, onCheckedChange = LiquidGlassSetting::set)
-            }
-        }
     }
 }
 
