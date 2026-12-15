@@ -53,6 +53,14 @@ jobs:
           path: dist/Yuno-NewTube-Core.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Assemble live integration test APK
+        run: gradle :app:assembleDebugAndroidTest --stacktrace --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yuno-NewTube-Core-test-APK
+          path: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+          retention-days: 14
   smoke:
     needs: apk
     runs-on: ubuntu-latest
@@ -62,6 +70,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Yuno-NewTube-Core-APK
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: Yuno-NewTube-Core-test-APK
           path: dist
       - name: Enable KVM
         run: |
@@ -81,7 +93,7 @@ jobs:
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: false
           emulator-boot-timeout: 900
-          script: bash scripts/smoke-sakuga-clean.sh
+          script: bash scripts/smoke-sakuga-clean.sh && bash scripts/test-newtube-guest.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

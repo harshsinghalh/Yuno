@@ -11,8 +11,9 @@ android {
         applicationId = "com.yuno.sakuga.newtube"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.2.0-newtube-core-preview"
+        versionCode = 9
+        versionName = "1.2.0-newtube-core-preview.2"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_RELEASES_REPO", "\"harshsinghalh/Yuno\"")
     }
 
@@ -111,4 +112,6 @@ dependencies {
     // Parser tests run on the JVM against real InnerTube responses (src/test/resources).
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
