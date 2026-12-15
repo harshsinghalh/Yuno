@@ -17,6 +17,24 @@ android {
         buildConfigField("String", "GITHUB_RELEASES_REPO", "\"danielkanan/Yuno\"")
     }
 
+    // Independent installable variants; both keep Yuno's player, storage and source compatibility.
+    // The UI is native Compose. The glass substrate is optional per flavor and per user.
+    flavorDimensions += "visual"
+    productFlavors {
+        create("glassSakuga") {
+            dimension = "visual"
+            applicationIdSuffix = ".glass.sakuga"
+            versionNameSuffix = "-glass-sakuga"
+            buildConfigField("boolean", "DEFAULT_LIQUID_GLASS", "true")
+        }
+        create("originalSakuga") {
+            dimension = "visual"
+            applicationIdSuffix = ".original.sakuga"
+            versionNameSuffix = "-original-sakuga"
+            buildConfigField("boolean", "DEFAULT_LIQUID_GLASS", "false")
+        }
+    }
+
     buildTypes {
         release {
             // Judge speed and smoothness on this build type, never on debug.
