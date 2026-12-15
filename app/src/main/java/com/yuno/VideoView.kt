@@ -1072,16 +1072,9 @@ private fun GlassButton(
         modifier = modifier
             .size(size)
             .pressable(enabled = enabled, onClick = onClick)
-            .clip(CircleShape)
-            .background(
-                when {
-                    active -> c.primary
-                    tinted -> Color.Black.copy(alpha = 0.38f)
-                    else -> Color.Black.copy(alpha = 0f)
-                },
-            ),
+            .then(if (tinted || active) Modifier.sakugaPlayerChrome(10.dp, active) else Modifier),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = if (active) c.onPrimary else Color.White, modifier = Modifier.size(iconSize)) }
+    ) { Icon(icon, description, tint = if (tinted || active) sakugaPlayerInk() else Color.White, modifier = Modifier.size(iconSize)) }
 }
 
 @Composable
@@ -1102,11 +1095,10 @@ private fun OverlayTile(
             .squishOn(filled)
             .size(size)
             .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
-            .clip(CircleShape)
-            .background(if (filled) c.primary else tile)
+            .sakugaPlayerChrome(12.dp, filled)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { content(if (filled) c.onPrimary else c.onSurface) }
+    ) { content(sakugaPlayerInk()) }
 }
 
 /** A worded control on the video (speed, quality): a capsule [height] tall, otherwise [OverlayTile]'s look. */
@@ -1145,13 +1137,12 @@ private fun OverlayPill(
             .height(height)
             .widthIn(min = height)
             .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
-            .clip(CircleShape)
-            .background(if (filled) c.primary else tile)
+            .sakugaPlayerChrome(10.dp, filled)
             .padding(horizontal = 11.dp)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (filled) c.onPrimary else c.onSurface, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(label, color = sakugaPlayerInk(), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
 }
 
@@ -1161,24 +1152,23 @@ private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = Mat
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val reduced = rememberReducedMotion()
+    val reduced = rememberReducedMotion() || SakugaDesign.strength(SakugaDesign.Effect.Seek) <= 0f
     val spin = remember { Animatable(0f) }
     Box(
         Modifier
             .size(size)
-            .pressable(enabled = enabled) {
+            .pressable(enabled = enabled, fxKind = SakugaDesign.Effect.Seek, fxDirection = side) {
                 view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                 onSeek()
                 if (!reduced) scope.launch { spin.animateTo(0f, keyframes { durationMillis = 420; side * 50f at 150 }) }
             }
-            .clip(CircleShape)
-            .background(tile),
+            .sakugaPlayerChrome(12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             seekIcon(forward = side > 0),
             contentDescription = seekLabel(side),
-            tint = c.onSurface,
+            tint = sakugaPlayerInk(),
             modifier = Modifier.size(size * 0.51f).graphicsLayer { rotationZ = spin.value },
         )
     }
@@ -1193,17 +1183,16 @@ private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled:
         Modifier
             .size(size)
             .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
-            .clip(CircleShape)
-            .background(c.primary),
+            .sakugaPlayerChrome(14.dp, true),
         contentAlignment = Alignment.Center,
     ) {
         if (buffering) {
-            CircularProgressIndicator(color = c.onPrimary, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
+            CircularProgressIndicator(color = sakugaPlayerInk(), strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
         } else {
             Icon(
                 if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 stringResource(if (playing) R.string.video_pause else R.string.video_play),
-                tint = c.onPrimary,
+                tint = sakugaPlayerInk(),
                 modifier = Modifier.size(size * 0.46f).squishOn(playing),
             )
         }
@@ -1337,7 +1326,7 @@ private val SpeedPresets = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f,
 /** How far a card is out (0 gone … 1 open); its state starts over each time it opens from 0. */
 @Composable
 private fun dropShown(open: Boolean): Float {
-    val reduced = rememberReducedMotion()
+    val reduced = rememberReducedMotion() || SakugaDesign.strength(SakugaDesign.Effect.Menu) <= 0f
     val shown by animateFloatAsState(
         targetValue = if (open) 1f else 0f,
         animationSpec = if (reduced) tween(0) else if (open) tween(420, easing = Motion.Pop) else tween(220, easing = Motion.Exit),
@@ -1469,10 +1458,9 @@ private fun ControlPill(label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .pressable(enabled = enabled, onClick = onClick)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.38f))
+            .sakugaPlayerChrome(10.dp)
             .padding(horizontal = 11.dp, vertical = 7.dp),
-    ) { Text(label, color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Black) }
+    ) { Text(label, color = sakugaPlayerInk(), fontSize = 11.5.sp, fontWeight = FontWeight.Black) }
 }
 
 /** A burst stays open this long after its last tap; further taps on that side add to it. */
@@ -1486,7 +1474,7 @@ private const val SeekBurstWindowMs = 600L
  */
 @Composable
 private fun SeekBurstPill(side: Int, seconds: Int, taps: Int, active: Boolean, fullscreen: Boolean) {
-    val reduced = rememberReducedMotion()
+    val reduced = rememberReducedMotion() || SakugaDesign.strength(SakugaDesign.Effect.Seek) <= 0f
     val alpha by animateFloatAsState(
         targetValue = if (active) 1f else 0f,
         animationSpec = tween(if (reduced) 0 else if (active) 140 else 200, easing = Motion.Emphasized),
