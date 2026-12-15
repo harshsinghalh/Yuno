@@ -412,6 +412,39 @@ private fun AppearanceBody(search: SettingsSearch) {
         row(colorTitle, colorLine) {
             ToggleRow(SfIcons.Palette, colorTitle, colorLine, ChannelColorSetting.enabled, onCheckedChange = ChannelColorSetting::set)
         }
+        row("Sakuga visual system", "Original Sakuga", "Liquid Glass Sakuga", "theme") {
+            ChoiceRow(
+                SfIcons.Appearance,
+                "Sakuga visual system",
+                "Switch styles instantly; both retain the same native animation system",
+                SakugaAppearance.Style.entries.map { it.title },
+                SakugaAppearance.Style.entries.indexOf(SakugaAppearance.style),
+            ) { SakugaAppearance.chooseStyle(SakugaAppearance.Style.entries[it]) }
+        }
+        row("Sakuga motion intensity", "Minimal", "Original", "Cinematic", "effects") {
+            ChoiceRow(
+                SfIcons.Appearance,
+                "Sakuga motion intensity",
+                "Original timing or enhanced cinematic impact; honors Reduce motion",
+                SakugaAppearance.MotionLevel.entries.map { it.title },
+                SakugaAppearance.MotionLevel.entries.indexOf(SakugaAppearance.motion),
+            ) { SakugaAppearance.chooseMotion(SakugaAppearance.MotionLevel.entries[it]) }
+        }
+        row("Native Sakuga demo", "English impact button", "preview") {
+            SettingsGroup(header = "Native Sakuga impact prototype") {
+                SakugaImpactButton(
+                    text = "PLAY IMPACT",
+                    onClick = {},
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "This demo ports the impact interaction to Compose. Exact traced assets and the other original Sakuga controls are not implemented yet.",
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         // Navigation controls stay in Compose, not in the JS Sakuga reference.
         // Move either direction and persist the order across process restarts.
         row("Navigation order", "Arrange tabs", "move") {
@@ -445,7 +478,7 @@ private fun AppearanceBody(search: SettingsSearch) {
                 )
             }
         }
-        if (isGlassSupported()) {
+        if (false && isGlassSupported()) {
             val glassTitle = stringResource(R.string.settings_liquid_glass)
             val glassLine = stringResource(R.string.settings_liquid_glass_line)
             row(glassTitle, glassLine, "blur") {
