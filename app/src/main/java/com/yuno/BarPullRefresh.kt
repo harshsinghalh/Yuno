@@ -10,6 +10,7 @@ import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -76,6 +77,9 @@ class BarPullRefreshState {
 
     /** 0 at rest. Peaks at 1 for the little pop when a reload settles. */
     var jump by mutableFloatStateOf(0f)
+
+    /** Native Sakuga splash pulse, 0 at rest. */
+    var splash by mutableFloatStateOf(0f)
 
     /** 0 at rest. Caps when the mark is as large as it gets, even if the pull goes further. */
     val stretch: Float
@@ -243,6 +247,11 @@ fun BarPullRefresh(
             }
             state.shimmer = -1f
             view.pullClick()
+            if (SakugaAppearance.effectsEnabled) {
+                val fx = Animatable(1f)
+                fx.animateTo(0f, tween((520f * SakugaAppearance.intensity).toInt().coerceAtLeast(240))) { state.splash = value }
+                state.splash = 0f
+            }
             if (!reduced) {
                 val pop = Animatable(0f)
                 try {
@@ -255,7 +264,30 @@ fun BarPullRefresh(
         }
     }
     CompositionLocalProvider(LocalBarPullRefresh provides state) {
-        Box(Modifier.fillMaxSize().nestedScroll(connection)) { content() }
+        Box(Modifier.fillMaxSize().nestedScroll(connection)) {
+            content()
+            val splashValue = state.splash
+            if (!reduced && splashValue > 0.005f) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val x = size.width * 0.5f
+                    val y = 120f
+                    val progress = 1f - splashValue
+                    val intensity = SakugaAppearance.intensity.coerceAtMost(1.35f)
+                    for (i in 0 until 7) {
+                        val a = (i * 2.0 * kotlin.math.PI / 7).toFloat()
+                        val travel = (18f + progress * 75f) * intensity
+                        drawCircle(
+                            color = Color(0xFFB5A3F3).copy(alpha = splashValue * 0.7f),
+                            radius = 6f * splashValue + 1f,
+                            center = Offset(
+                                x + kotlin.math.cos(a) * travel,
+                                y - 18f + kotlin.math.sin(a) * travel,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
