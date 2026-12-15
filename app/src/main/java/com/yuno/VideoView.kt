@@ -1689,7 +1689,7 @@ private fun Scrubber(
         tween(160, easing = Motion.Emphasized),
         label = "scrubPlayed",
     )
-    val knobRadius by animateDpAsState(if (dragging) knobDragging else knob, label = "knob")
+    val knobRadius by animateDpAsState(if (dragging) knobDragging else knob, animationSpec = SakugaMotion.responsive(), label = "sakugaKnob")
     val h = if (edgeToEdge) 2.dp else trackHeight
     val insetEnds = !edgeToEdge
     Canvas(
@@ -1764,6 +1764,10 @@ private fun Scrubber(
         if (chromeActive) {
             val knobR = knobRadius.toPx()
             val knobX = (left + trackW * playedFraction).coerceIn(left + knobR, left + trackW - knobR)
+            if (dragging) {
+                drawCircle(playedColor.copy(alpha = 0.12f), radius = knobR * 3.3f, center = Offset(knobX, centerY))
+                drawCircle(playedColor.copy(alpha = 0.22f), radius = knobR * 1.85f, center = Offset(knobX, centerY))
+            }
             drawCircle(playedColor, radius = knobR, center = Offset(knobX, centerY))
         }
     }
