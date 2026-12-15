@@ -3,6 +3,9 @@ package com.yuno
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -126,7 +129,7 @@ internal fun NavPill(
     val c = MaterialTheme.colorScheme
     val reduced = rememberReducedMotion()
     val glassOn = LocalLiquidGlassEnabled.current && isGlassSupported()
-    val pillShape = RoundedCornerShape(percent = 50)
+    val pillShape = if (LocalLiquidGlassEnabled.current) RoundedCornerShape(percent = 50) else RoundedCornerShape(19.dp)
 
     Box(modifier.fillMaxWidth().height(NavHeight)) {
         Box(
@@ -142,7 +145,7 @@ internal fun NavPill(
                     spotShadowColor = Color.Black
                     alpha = 1f - shortsBarFade(shorts())
                 }
-                .navBarSurface(c.surfaceVariant),
+                .navBarSurface(if (glassOn) c.surfaceVariant else c.surface),
         ) {
             CompositionLocalProvider(LocalContentColor provides c.onSurfaceVariant) {
                 GlassTabRow(
@@ -160,7 +163,7 @@ internal fun NavPill(
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 private fun Modifier.navBarSurface(container: Color): Modifier {
-    val pillShape = RoundedCornerShape(percent = 50)
+    val pillShape = if (LocalLiquidGlassEnabled.current) RoundedCornerShape(percent = 50) else RoundedCornerShape(19.dp)
     val glassOn = LocalLiquidGlassEnabled.current && isGlassSupported()
     val haze = LocalAppHaze.current
     // Always a filled capsule first: Haze/glass sit on top. Sampling the bar's own
@@ -168,10 +171,7 @@ private fun Modifier.navBarSurface(container: Color): Modifier {
     val filled = background(container, pillShape)
     return when {
         glassOn -> filled.then(liquidGlass(pillShape))
-        haze != null -> filled.hazeEffect(state = haze, style = HazeMaterials.regular(container.copy(alpha = 0.72f))) {
-            inputScale = HazeInputScale.Fixed(0.33f)
-        }.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
-        else -> filled.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
+        else -> filled.border(SakugaDesign.outlineWidth, MaterialTheme.colorScheme.outline, pillShape)
     }
 }
 
@@ -188,11 +188,12 @@ private fun GlassTabRow(
     val density = LocalDensity.current
     val shown = Tab.entries.filter { it != Tab.Shorts || ShortsSetting.enabled }
     val selectedIndex = shown.indexOf(selected).coerceAtLeast(0)
-    val glassSpec: AnimationSpec<Float> = if (reduced) snap() else GlassSpring
+    val strength = SakugaDesign.strength(SakugaDesign.Effect.Navigation)
+    val glassSpec: AnimationSpec<Float> = if (reduced || strength <= 0f) snap() else GlassSpring
     val glassOn = LocalLiquidGlassEnabled.current
     val glassTint = if (glassOn) glassContentColor() else c.onSurfaceVariant
-    val selectedTint = if (glassOn) glassTint else c.primary
-    val pillFill = if (glassOn) glassIndicatorColor() else c.primary.copy(alpha = 0.14f)
+    val selectedTint = if (glassOn) glassTint else c.onPrimary
+    val pillFill = if (glassOn) glassIndicatorColor() else c.primary
 
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var lastHapticTab by remember { mutableIntStateOf(selectedIndex) }
@@ -210,7 +211,17 @@ private fun GlassTabRow(
     val pillTargetPx = if (tabStepPx > 0f) selectedIndex * tabStepPx + dragOffset else 0f
     val animatedPillOffset by animateFloatAsState(pillTargetPx, glassSpec, label = "pillOffset")
     val lag = if (tabStepPx > 0f) (abs(pillTargetPx - animatedPillOffset) / tabStepPx).coerceIn(0f, 1f) else 0f
-    LaunchedEffect(selectedIndex) { dragOffset = 0f; lastHapticTab = selectedIndex }
+    val landing = remember { Animatable(0f) }
+    var initial by remember { mutableStateOf(true) }
+    LaunchedEffect(selectedIndex) {
+        dragOffset = 0f
+        lastHapticTab = selectedIndex
+        if (initial) { initial = false; return@LaunchedEffect }
+        if (!reduced && strength > 0f) {
+            landing.snapTo(1f)
+            landing.animateTo(0f, tween((320f * strength).toInt()))
+        }
+    }
 
     Box(
         Modifier
@@ -227,7 +238,19 @@ private fun GlassTabRow(
                         scaleX = 1f + lag * PillStretch
                         scaleY = 1f - lag * PillStretch * PillSquash
                     }
-                    .background(pillFill, RoundedCornerShape(percent = 50)),
+                    .background(pillFill, if (glassOn) RoundedCornerShape(percent = 50) else RoundedCornerShape(15.dp))
+                    .drawWithContent {
+                        drawContent()
+                        val p = landing.value
+                        if (p > 0f && strength > 0f) {
+                            for (i in 0..2) {
+                                val travel = (1f-p) * 8.dp.toPx()
+                                val y = center.y + (i-1) * 7.dp.toPx()
+                                drawLine(SakugaPink.copy(alpha = p), Offset(3.dp.toPx()+travel,y), Offset(10.dp.toPx()+travel,y-3.dp.toPx()), strokeWidth=1.8.dp.toPx())
+                                drawLine(SakugaLilac.copy(alpha = p), Offset(size.width-3.dp.toPx()-travel,y), Offset(size.width-10.dp.toPx()-travel,y-3.dp.toPx()), strokeWidth=1.8.dp.toPx())
+                            }
+                        }
+                    },
             )
         }
         Row(
