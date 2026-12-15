@@ -9,6 +9,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -36,6 +38,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -75,7 +79,11 @@ fun PillSegmentedControl(
     val style = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val trackColor = TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
+    val trackColor = if (SakugaAppearance.style == SakugaAppearance.Style.Glass) {
+        if (light) Color(0xA4E4EAFE) else Color(0xA4263658)
+    } else {
+        if (light) Color(0xFFF3EEFF) else Color(0xFF272441)
+    }
     val reduceAnimation = rememberReducedMotion()
     val glass = SakugaAppearance.style == SakugaAppearance.Style.Glass
     val nativeSakuga = SakugaAppearance.effectsEnabled && !reduceAnimation
@@ -88,12 +96,19 @@ fun PillSegmentedControl(
     }
     val labelColor = if (light) Color.Black else Color.White
     val selected = selectedIndex.takeIf { it in options.indices }
+    var rootCenter by remember { mutableStateOf(Offset.Zero) }
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
+            .onGloballyPositioned { c ->
+                val p = c.positionInRoot()
+                rootCenter = Offset(p.x + c.size.width / 2f, p.y + c.size.height / 2f)
+            }
             .clip(TrackShape)
-            .background(trackColor),
+            .background(trackColor)
+            .then(if (glass) Modifier.border(0.8.dp, Color.White.copy(alpha = 0.32f), TrackShape)
+                  else Modifier.border(1.6.dp, if (light) Color(0xFF2F2359) else Color(0xFFBAA9F4), TrackShape)),
     ) {
         val inset = with(density) { TRACK_PADDING.toPx() }
         val labelPadding = with(density) { LABEL_PADDING.toPx() }
@@ -130,6 +145,10 @@ fun PillSegmentedControl(
             direction = if (next >= previousSelection) 1 else -1
             previousSelection = next
             if (changed && nativeSakuga) {
+                if (rootCenter != Offset.Zero) {
+                    SakugaFxBus.impact(SakugaBurst(rootCenter, 90f, 32f,
+                        SakugaAppearance.intensity, SakugaFxKind.SwitchTab))
+                }
                 shunpo.snapTo(1f)
                 shunpo.animateTo(0f, tween(470))
             } else shunpo.snapTo(0f)
