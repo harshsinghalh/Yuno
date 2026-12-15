@@ -6,6 +6,9 @@ on:
     paths:
       - "scripts/smoke-android13-unified.sh"
       - ".github/workflows/android13-smoke.yml"
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
   workflow_dispatch:
 
 jobs:
