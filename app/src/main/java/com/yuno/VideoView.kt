@@ -489,7 +489,7 @@ fun VideoContent(
         val enabled = controlsVisible && interactive
         // With the controls hidden, loading still shows: a small spinner in the middle.
         if (!scrubbing && !controlsVisible && !state.openingFromPage && (state.isBuffering || state.hidesStaleVideo || state.blankUntilFrame || (state.loading && state.details == null))) {
-            CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.align(Alignment.Center).size(36.dp))
+            SakugaLoading(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.align(Alignment.Center).size(36.dp))
         }
         // Waiting out a bot check (BotCheck): the spinner says why this is taking a while.
         val botWait by animateFloatAsState(
@@ -1188,7 +1188,7 @@ private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled:
         contentAlignment = Alignment.Center,
     ) {
         if (buffering) {
-            CircularProgressIndicator(color = sakugaPlayerInk(), strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
+            SakugaLoading(color = sakugaPlayerInk(), strokeWidth = 3.dp, modifier = Modifier.size(size * 0.4f))
         } else {
             Icon(
                 if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
@@ -1584,7 +1584,7 @@ fun MorphPlayButton(
         contentAlignment = Alignment.Center,
     ) {
         if (buffering) {
-            CircularProgressIndicator(color = content, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.42f))
+            SakugaLoading(color = content, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.42f))
         } else {
             Icon(
                 when {

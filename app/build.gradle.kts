@@ -11,8 +11,8 @@ android {
         applicationId = "com.yuno.sakuga.newtube"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.2.0-newtube-core-preview.3"
+        versionCode = 11
+        versionName = "1.2.0-sakuga-depth-preview"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_RELEASES_REPO", "\"harshsinghalh/Yuno\"")
     }
@@ -114,4 +114,8 @@ dependencies {
     testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }

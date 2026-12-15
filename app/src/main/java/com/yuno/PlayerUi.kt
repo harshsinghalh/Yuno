@@ -921,18 +921,14 @@ private fun ActionPill(
 /** Brief confirmation or failure note for account actions; clears itself. */
 @Composable
 private fun ActionMessage(state: PlayerState, modifier: Modifier) {
-    val message = state.actionMessage ?: return
+    val message = state.actionMessage
     LaunchedEffect(message) {
-        kotlinx.coroutines.delay(2_500)
-        state.actionMessage = null
+        if (message != null) {
+            kotlinx.coroutines.delay(2_500)
+            if (state.actionMessage == message) state.actionMessage = null
+        }
     }
-    val c = MaterialTheme.colorScheme
-    Box(
-        modifier
-            .clip(CircleShape)
-            .background(c.inverseSurface)
-            .padding(horizontal = 18.dp, vertical = 11.dp),
-    ) { Text(message, color = c.inverseOnSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+    SakugaNotice(message, modifier)
 }
 
 // ── Mini player ────────────────────────────────────────────────────────────────

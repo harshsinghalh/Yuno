@@ -129,6 +129,8 @@ internal fun SpeedPanelContent(state: PlayerState) {
     }
     fun glideTo(speed: Float) = drive { value.animateTo(speed, spring(dampingRatio = 0.85f, stiffness = 380f)) }
 
+    val dialStrength = SakugaDesign.strength(SakugaDesign.Effect.Dial)
+    val dialEnabled = !rememberReducedMotion()
     val panel = c.surfaceContainer
     Column(
         Modifier
@@ -211,6 +213,7 @@ internal fun SpeedPanelContent(state: PlayerState) {
             // The needle, ringed in the panel's color so ticks pass behind it cleanly.
             drawRoundRect(ring, Offset(cx - 5.dp.toPx(), 0f), Size(10.dp.toPx(), 42.dp.toPx()), CornerRadius(5.dp.toPx()))
             drawRoundRect(needle, Offset(cx - 2.dp.toPx(), 3.dp.toPx()), Size(4.dp.toPx(), 36.dp.toPx()), CornerRadius(2.dp.toPx()))
+            sakugaRulerEnergy(v, dialStrength, dialEnabled)
         }
 
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -243,11 +246,9 @@ private val RulerStep = 12.dp
 private fun SpeedReadout(value: () -> Float, modifier: Modifier) {
     val c = MaterialTheme.colorScheme
     Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Center) {
-        Text(
-            PlaybackSpeed.label(value()),
-            fontFamily = RoundedHeavy, fontWeight = FontWeight.Black, fontSize = 44.sp, lineHeight = 46.sp,
-            letterSpacing = (-1.4).sp,
-        )
+        val current = value()
+        SakugaNumericReadout(current, PlaybackSpeed.label(current),
+            TextStyle(color=c.onSurface,fontFamily=RoundedHeavy,fontWeight=FontWeight.Black,fontSize=44.sp,lineHeight=46.sp,letterSpacing=(-1.4).sp))
         Text(
             "×", color = c.primary, fontFamily = RoundedHeavy, fontWeight = FontWeight.Black, fontSize = 24.sp,
             modifier = Modifier.padding(start = 2.dp, bottom = 6.dp),
@@ -259,17 +260,8 @@ private fun SpeedReadout(value: () -> Float, modifier: Modifier) {
 @Composable
 private fun RememberCheck(checked: Boolean, modifier: Modifier, onToggle: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    val reduced = rememberReducedMotion()
-    val radius by animateDpAsState(if (checked) 9.dp else 7.dp, if (reduced) tween(0) else spring(dampingRatio = 0.6f, stiffness = 500f), label = "checkShape")
-    val fill by animateColorAsState(if (checked) c.primary else c.surfaceContainerHighest, tween(200), label = "checkFill")
-    val mark by animateFloatAsState(if (checked) 1f else 0f, if (reduced) tween(0) else spring(dampingRatio = 0.5f, stiffness = 600f), label = "checkMark")
     Row(modifier.pressable(pressedScale = 0.98f, onClick = onToggle).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(24.dp).background(fill, RoundedCornerShape(radius)), contentAlignment = Alignment.Center) {
-            Icon(
-                SfIcons.Check, null, tint = c.onPrimary,
-                modifier = Modifier.size(18.dp).graphicsLayer { alpha = mark.coerceIn(0f, 1f); scaleX = mark; scaleY = mark },
-            )
-        }
+        SakugaSelectionMark(checked)
         Spacer(Modifier.width(13.dp))
         Column {
             Text(stringResource(R.string.bar_speed_remember), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)

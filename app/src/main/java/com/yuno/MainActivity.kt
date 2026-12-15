@@ -948,13 +948,12 @@ fun YunoApp() {
 
 @Composable
 private fun QueueMessage(player: PlayerState, modifier: Modifier) {
-    val message = player.actionMessage ?: return
+    val message = player.actionMessage
     LaunchedEffect(message) {
-        kotlinx.coroutines.delay(2_000)
-        player.actionMessage = null
+        if (message != null) {
+            kotlinx.coroutines.delay(2_000)
+            if (player.actionMessage == message) player.actionMessage = null
+        }
     }
-    val c = MaterialTheme.colorScheme
-    Box(modifier.clip(RoundedCornerShape(50)).background(c.inverseSurface).padding(horizontal = 18.dp, vertical = 11.dp)) {
-        Text(message, color = c.inverseOnSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-    }
+    SakugaNotice(message, modifier)
 }

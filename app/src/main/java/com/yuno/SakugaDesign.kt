@@ -48,7 +48,15 @@ object SakugaDesign {
         Toggle("Painted switch effects", "Original 43-frame Sakuga switch art"),
         Segmented("Segmented selection effects", "Flash-step afterimages, skid and landing sparkle"),
         Input("Search input effects", "Caret dust, focus border and entry motion"),
-        Slider("Timeline slider effects", "Spring-follow thumb, teardrop smear and directional clouds")
+        Slider("Timeline slider effects", "Spring-follow thumb, teardrop smear and directional clouds"),
+        Checkbox("Checkbox effects", "Crescent cuts, crystal chips and drawn check"),
+        Radio("Radio effects", "Spring dot, fan wedges and cloud puffs"),
+        Toast("Toast effects", "Smear arrival, dust landing and shrink exit"),
+        Dialog("Dialog effects", "Vertical smear and crater landing"),
+        Progress("Progress effects", "Storm-cloud leading edge and completion burst"),
+        Copy("Copy effects", "Shutter impact, starburst and English confirmation"),
+        Stepper("Numeric step effects", "Stacked afterimages and vertical motion lines"),
+        Dial("Speed ruler effects", "Redline arc and rising energy sparks")
     }
     enum class Level(val title: String, val amount: Float) {
         Minimal("Minimal", 0f), Original("Original", 1f), Cinematic("Cinematic", 1.35f)
@@ -128,7 +136,8 @@ internal fun SakugaRefreshLens(
     val fx = SakugaDesign.strength(SakugaDesign.Effect.Refresh)
     val reduced = rememberReducedMotion()
     val pull = state.fill()
-    if (fx <= 0f || reduced || (!refreshing && pull <= 0.025f)) return
+    val splash = state.jump.coerceIn(0f, 1f)
+    if (fx <= 0f || reduced || (!refreshing && pull <= 0.025f && splash <= 0.001f)) return
     val rotation = if (refreshing) {
         val clock = rememberInfiniteTransition(label = "refreshArc")
         val angle by clock.animateFloat(
@@ -170,6 +179,26 @@ internal fun SakugaRefreshLens(
                 lineTo(tip.x-tangent.x*5.dp.toPx()-normal.x*3.dp.toPx(),tip.y-tangent.y*5.dp.toPx()-normal.y*3.dp.toPx())
                 close()
             }, ink)
+            if (splash > 0f) {
+                // Actual refresh completion, not a fake timer. Eight two-tone liquid
+                // plumes spread away from the returning lens and break into droplets.
+                for (i in 0 until 8) {
+                    val a = (i * 45f - 90f) * PI.toFloat()/180f
+                    val u = Offset(cos(a), sin(a))
+                    val v = Offset(-u.y, u.x)
+                    val root = p + u * (r * 0.8f)
+                    val tip = p + u * (r + (10f + 16f*splash).dp.toPx())
+                    val width = (3f + 3f*splash).dp.toPx()
+                    val plume = Path().apply {
+                        moveTo((root-v*width).x,(root-v*width).y)
+                        quadraticBezierTo((tip+v*width).x,(tip+v*width).y,tip.x,tip.y)
+                        quadraticBezierTo((root+v*width).x,(root+v*width).y,root.x,root.y)
+                        close()
+                    }
+                    drawPath(plume, SakugaLilac.copy(alpha=splash*0.85f))
+                    drawCircle(SakugaPaper.copy(alpha=splash), 2.dp.toPx(), tip+u*5.dp.toPx())
+                }
+            }
             for(i in 0 until 5) {
                 val a = (i * 72f + rotation*0.35f) * PI.toFloat()/180f
                 val dist = r*(1.17f + 0.10f*fx)

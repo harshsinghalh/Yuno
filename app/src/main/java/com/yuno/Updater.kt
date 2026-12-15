@@ -617,6 +617,9 @@ internal fun WhatsNewSheet(release: AppUpdate.Release, onDismiss: () -> Unit) {
                 maxLines = 1,
             )
         }
+        if (phase == AppUpdate.Phase.Downloading || phase == AppUpdate.Phase.Installing) {
+            SakugaProgress(if (phase == AppUpdate.Phase.Installing) 1f else AppUpdate.progress, Modifier.padding(horizontal = 24.dp))
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

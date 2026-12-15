@@ -133,6 +133,7 @@ fun VideoOptionsSheet(video: VideoItem, player: PlayerState, onDismiss: () -> Un
             shareLink(context, "https://youtu.be/${video.id}", video.title)
             onDismiss()
         }
+        SakugaCopyRow("https://youtu.be/${video.id}")
         video.feedback?.notInterested?.let {
             OptionRow(Icons.Rounded.DoNotDisturbOn, stringResource(R.string.ui_not_interested)) { player.notInterested(video); onDismiss() }
         }
@@ -207,30 +208,7 @@ fun SaveToPlaylistSheet(player: PlayerState, video: VideoItem, maxHeight: Dp) {
 /** The player's confirmation pill inside a sheet: rises and fades in, sinks out (the player clears it). */
 @Composable
 private fun SheetMessage(message: String?, modifier: Modifier) {
-    val c = MaterialTheme.colorScheme
-    val reduced = rememberReducedMotion()
-    // Keeps the last text while it fades out.
-    val last = remember { arrayOfNulls<String>(1) }
-    if (message != null) last[0] = message
-    val t by animateFloatAsState(
-        if (message != null) 1f else 0f,
-        if (reduced) snap() else if (message != null) spring(dampingRatio = 0.7f, stiffness = 520f) else tween(180, easing = Motion.Exit),
-        label = "sheetMessage",
-    )
-    val text = last[0] ?: return
-    if (t == 0f && message == null) return
-    Box(
-        modifier
-            .graphicsLayer {
-                alpha = t.coerceIn(0f, 1f)
-                translationY = (1f - t) * 24.dp.toPx()
-                val sc = 0.9f + 0.1f * t
-                scaleX = sc; scaleY = sc
-            }
-            .clip(CircleShape)
-            .background(c.inverseSurface)
-            .padding(horizontal = 18.dp, vertical = 11.dp),
-    ) { Text(text, color = c.inverseOnSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+    SakugaNotice(message, modifier)
 }
 
 /** Material's drag handle: 4 dp bar with 22 dp above and below. */
@@ -251,23 +229,7 @@ private fun PlaylistChoiceRow(choice: PlaylistChoice, onClick: () -> Unit) {
             privacyLabel(choice.privacy)?.let { Text(stringResource(it), color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
         }
         Spacer(Modifier.width(12.dp))
-        // Filled check when the video is in it; an empty tonal circle when it isn't. Picking
-        // fills it with a squish and the check pops in; unpicking shrinks the check away.
-        val reduced = rememberReducedMotion()
-        val fill by androidx.compose.animation.animateColorAsState(
-            if (on) c.primary else c.surfaceContainerHighest, if (reduced) snap() else tween(200), label = "choiceFill",
-        )
-        val check by animateFloatAsState(
-            if (on) 1f else 0f,
-            if (reduced) snap() else if (on) spring(dampingRatio = 0.45f, stiffness = 650f) else tween(140, easing = Motion.Exit),
-            label = "choiceCheck",
-        )
-        Box(
-            Modifier.size(26.dp).squishOn(on).clip(CircleShape).background(fill),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (on) Icon(SfIcons.Check, "Saved", tint = c.onPrimary, modifier = Modifier.size(18.dp))
-        }
+        SakugaSelectionMark(on)
     }
 }
 
@@ -595,7 +557,7 @@ private fun SettingSwitchRow(title: String, line: String, checked: Boolean, onCh
     val rtl = rememberRtlLanguage()
     val toggle = @Composable {
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            Switch(checked = checked, onCheckedChange = onCheckedChange, colors = SwitchDefaults.colors(checkedTrackColor = c.primary))
+            IosSwitch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

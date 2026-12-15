@@ -781,24 +781,8 @@ fun Modifier.thumbnailHairline(shape: Shape): Modifier {
 @OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalHazeApi::class)
 @Composable
 fun Modifier.floatingChrome(shape: CornerBasedShape): Modifier {
-    val container = MaterialTheme.colorScheme.surface
     val glassOn = LocalLiquidGlassEnabled.current && isGlassSupported()
-    val haze = LocalAppHaze.current
-    // No solid fill under the glass. surface is nearly black in the dark theme,
-    // and the glass layer sits inside that circle — wherever it fell short, the
-    // fill showed as a black circle behind the button.
-    if (glassOn) return liquidGlass(shape)
-    val filled = clip(shape).background(container, shape)
-    return if (haze != null) {
-        filled.hazeEffect(
-            state = haze,
-            style = HazeMaterials.regular(container.copy(alpha = 0.72f)),
-        ) {
-            inputScale = HazeInputScale.Fixed(0.33f)
-        }.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
-    } else {
-        filled.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
-    }
+    return if (glassOn) liquidGlass(shape) else sakugaInkSurface(shape)
 }
 
 /**

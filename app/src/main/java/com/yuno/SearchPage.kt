@@ -271,6 +271,7 @@ private fun SearchSuggestions(
     }
     if (confirming) {
         AlertDialog(
+            modifier = Modifier.sakugaDialogMotion(),
             onDismissRequest = { confirming = false },
             title = { Text(stringResource(R.string.ui_search_clear_title)) },
             text = { Text(stringResource(R.string.ui_search_clear_body)) },
@@ -945,7 +946,7 @@ internal fun SearchFilterMenu(
                     IosMenuRow(stringResource(R.string.ui_search_features), SfIcons.ArrowBack, onClick = { pane = FilterPane.Root })
                     SearchFeature.entries.forEach { feature ->
                         val on = feature in current.features
-                        IosMenuRow(stringResource(feature.label()), if (on) SfIcons.Check else null) {
+                        SakugaSelectionRow(stringResource(feature.label()), on) {
                             onChange(current.copy(features = if (on) current.features - feature else current.features + feature))
                         }
                     }
@@ -971,7 +972,7 @@ private fun <T> FilterChoices(
 ) {
     IosMenuRow(title, SfIcons.ArrowBack, onClick = onBack)
     options.forEach { option ->
-        IosMenuRow(label(option), if (option == selected) SfIcons.Check else null) { onPick(option) }
+        SakugaSelectionRow(label(option), option == selected, radio = true) { onPick(option) }
     }
 }
 

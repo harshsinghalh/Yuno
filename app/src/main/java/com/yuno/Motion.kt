@@ -102,6 +102,7 @@ fun Modifier.pressable(
     val reduced = rememberReducedMotion()
     val capture = rememberHoldCapture()
     val strength = SakugaDesign.strength(fxKind)
+    val motionOn = !reduced && strength > 0f
     val scope = rememberCoroutineScope()
     val burst = remember { Animatable(0f) }
     val density = LocalDensity.current
@@ -110,8 +111,8 @@ fun Modifier.pressable(
     // centre and the thumbnail on a wide row slides sideways and returns;
     // BitChord's hold leaves the row where it is and lifts a copy of that.
     val scale by animateFloatAsState(
-        targetValue = if (!lift && pressed && !reduced) pressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 1400f),
+        targetValue = if (!lift && pressed && motionOn) pressedScale else 1f,
+        animationSpec = if (motionOn) spring(dampingRatio = 0.6f, stiffness = 1400f) else androidx.compose.animation.core.snap(),
         label = "pressScale",
     )
     val drawn = this.drawWithContent {

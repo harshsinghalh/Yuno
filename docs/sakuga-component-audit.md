@@ -1,0 +1,39 @@
+# Sakuga depth audit — pinned source 7528b254aad27dbb60273ad37961457139da6680
+Source: https://github.com/finktheartist/sakuga-vfx/tree/7528b254aad27dbb60273ad37961457139da6680
+Scope: 30 standalone registry entries; native UI, both skins; no unrelated fake application features.
+The previous build was reviewed from its actual Android 13 Home screenshot and native source. Static screenshots cannot establish motion fidelity.
+
+| Registry component | Yuno binding | Status in this revision |
+|---|---|---|
+| button | pressable, player and header | partial native; squash, wedges, puffs; no full ink inversion or original lettering |
+| toggle | IosSwitch | exact upstream 43-frame sheet; native player; fallback |
+| slider | video timeline | partial native; spring-follow, directional clouds |
+| checkbox | speed remember, playlist selection, feature filters | new native crescents, drawn check, crystal chips |
+| radio | filter choices | new native dot, wedges and puffs; immediate pane navigation may shorten effect |
+| input | search | partial native caret dust and focus; other text fields pending |
+| tabs | navigation | partial native spring and landing lines |
+| progress | APK update sheet and real player loading | new native cloud edge, completion burst and indeterminate spinner; not original full storm sequence |
+| rating | no existing 1–5 rating workflow | not applicable; do not turn binary like/dislike into rating |
+| toast | player, queue, playlist sheets | new native smear, landing dust, shrink exit |
+| tooltip | long-press/help labels | missing native port |
+| dropzone | no import/drop workflow in Yuno | not applicable |
+| command | search entry and navigation | partial existing search, no dedicated command palette port |
+| agent-status | no AI-agent workflow | not applicable |
+| select | settings/popover menus | partial native slash; fan/closing smoke ring pending |
+| pull-refresh | feed | existing elastic lens + new completion plumes; visual match pending |
+| swipe-deck | Shorts / queue swipe | missing original smear/wind ribbon port |
+| stepper | playback speed numeric readout | new native afterimages; no standalone counter UI |
+| copy | real video options copy-link action | new native shutter-style slashes and burst, English confirmation |
+| accordion | playlist creation and expandable information | missing original cape-whip port |
+| segmented | appearance and other choices | partial native afterimages and landing effect |
+| composer | comments | missing original keystroke/rocket send |
+| otp | no PIN workflow | not applicable |
+| dialog | clear search history | new entry smear and crater dust, dismissal original Material |
+| hold-button | hold for 2x speed | original hold VFX not ported; not a destructive confirmation |
+| star-rating | no 5-star rating workflow | not applicable |
+| notify-stack | notifications/queue clear | original corkscrew stack effect not ported |
+| popover | real menu overlay | partial katana reveal, not full cylindrical scroll |
+| sortable | playback queue | native original reorder effects pending |
+| dial | playback speed ruler | new energy arc and sparks; not a full rotary dial |
+
+All new effects are individually configurable, respect system reduced motion, and preserve real application callbacks. Do not claim complete original animation fidelity or full 30-component port from this table. Native equivalents are intentional adaptations, not verbatim web implementations (except toggle art).

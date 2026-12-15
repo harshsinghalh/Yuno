@@ -159,6 +159,8 @@ fun Modifier.iosMenuPanel(
     /** False where the caller casts [iosMenuShadow] itself, apart from the panel. */
     castsShadow: Boolean = true,
 ): Modifier {
+    val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    if (!glass) return sakugaInkSurface(IosMenuShape)
     val blurs = translucent
     val backdropFrost = blurs && backdrop != null && isGlassSupported()
     val hazeFrost = blurs && !backdropFrost && hazeState != null
