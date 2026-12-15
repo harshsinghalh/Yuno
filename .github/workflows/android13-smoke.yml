@@ -11,6 +11,10 @@ on:
       - "settings.gradle.kts"
   workflow_dispatch:
 
+concurrency:
+  group: unified-sakuga-android13-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   emulator-launch:
     runs-on: ubuntu-latest
@@ -52,7 +56,7 @@ jobs:
           ram-size: 2048M
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: bash scripts/smoke-android13.sh
+          script: bash scripts/smoke-android13-unified.sh
       - name: Preserve screenshots and crash logs
         if: always()
         uses: actions/upload-artifact@v4
