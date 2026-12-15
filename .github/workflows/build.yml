@@ -3,8 +3,11 @@ name: Yuno unified Sakuga APK build
 on:
   push:
     branches: [feature/sakuga-native-unified-20261215]
-  pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: unified-sakuga-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
