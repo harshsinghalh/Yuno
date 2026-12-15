@@ -186,7 +186,7 @@ private fun GlassTabRow(
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
     val density = LocalDensity.current
-    val shown = Tab.entries.filter { it != Tab.Shorts || ShortsSetting.enabled }
+    val shown = TabLayoutSetting.ordered().filter { it != Tab.Shorts || ShortsSetting.enabled }
     val selectedIndex = shown.indexOf(selected).coerceAtLeast(0)
     val glassSpec: AnimationSpec<Float> = if (reduced) snap() else GlassSpring
     val glassOn = LocalLiquidGlassEnabled.current
