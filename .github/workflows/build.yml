@@ -16,13 +16,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Use trusted Gradle distribution, NOT the unrecognized checked-in wrapper JAR.
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          validate-wrappers: false
       - name: Install Android SDK 37
         run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
       - name: Assemble and test both Sakuga flavors
         run: |
-          chmod +x ./gradlew
-          ./gradlew :app:assembleGlassSakugaDebug :app:assembleOriginalSakugaDebug :app:testGlassSakugaDebugUnitTest :app:testOriginalSakugaDebugUnitTest --stacktrace --console=plain
+                    gradle :app:assembleGlassSakugaDebug :app:assembleOriginalSakugaDebug :app:testGlassSakugaDebugUnitTest :app:testOriginalSakugaDebugUnitTest --stacktrace --console=plain
       - name: Upload separate APKs
         if: success()
         uses: actions/upload-artifact@v4
