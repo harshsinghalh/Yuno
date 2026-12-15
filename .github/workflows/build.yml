@@ -3,6 +3,12 @@ name: Yuno unified Sakuga APK build
 on:
   push:
     branches: [feature/sakuga-native-unified-20261215]
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle/**"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
 
 concurrency:
