@@ -121,6 +121,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -1309,14 +1310,25 @@ private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = Mat
             .then(if (cinematic) Modifier.border(if (glass) 0.8.dp else 1.4.dp, if (glass) Color(0x70C5B8FA) else Color(0xFF2B234C), shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            seekIcon(forward = side > 0),
-            contentDescription = seekLabel(side),
-            tint = if (cinematic) {
-                if (LocalLiquidGlassEnabled.current) Color.White else Color(0xFF242043)
-            } else c.onSurface,
-            modifier = Modifier.size(size * 0.51f).graphicsLayer { rotationZ = spin.value },
-        )
+        val ink = if (cinematic) {
+            if (SakugaAppearance.style == SakugaAppearance.Style.Glass) Color.White else Color(0xFF242043)
+        } else c.onSurface
+        if (cinematic) {
+            Text(
+                if (side < 0) "−10" else "+10",
+                color = ink,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.graphicsLayer { rotationZ = spin.value },
+            )
+        } else {
+            Icon(
+                seekIcon(forward = side > 0),
+                contentDescription = seekLabel(side),
+                tint = ink,
+                modifier = Modifier.size(size * 0.51f).graphicsLayer { rotationZ = spin.value },
+            )
+        }
     }
 }
 
@@ -1329,7 +1341,7 @@ private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled:
     val glass = SakugaAppearance.style == SakugaAppearance.Style.Glass
     Box(
         Modifier
-            .then(if (cinematic) Modifier.width(116.dp).height(size) else Modifier.size(size))
+            .then(if (cinematic) Modifier.width(136.dp).height(size) else Modifier.size(size))
             .then(if (cinematic && !glass) Modifier.shadow(6.dp, shape, ambientColor = Color(0xFF9D87EC), spotColor = Color(0xFF9D87EC)) else Modifier)
             .pressable(enabled = enabled, fxKind = SakugaFxKind.Impact) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
             .clip(shape)
@@ -1357,8 +1369,9 @@ private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled:
                 )
                 Text(
                     if (playing) "PAUSE" else "PLAY",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontStyle = FontStyle.Italic,
+                    fontSize = 15.sp,
                     color = ink,
                 )
             }
