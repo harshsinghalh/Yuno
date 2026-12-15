@@ -45,6 +45,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -555,6 +556,7 @@ fun VideoContent(
                 drop = if (drop == kind) null else kind
                 return true
             }
+            val stickySpeed = PlaybackSpeed.remember && !PlaybackSpeed.isNormal(state.speed)
             Box(Modifier.fillMaxSize().then(inset).onGloballyPositioned { dropAnchors[0] = it }) {
                 Row(
                     Modifier.align(Alignment.TopStart).fillMaxWidth().padding(10.dp),
@@ -577,7 +579,6 @@ fun VideoContent(
                     } else {
                         Spacer(Modifier.weight(1f))
                     }
-                    val stickySpeed = PlaybackSpeed.remember && !PlaybackSpeed.isNormal(state.speed)
                     if (!fullscreen) {
                     OverlayPill(
                         PlaybackSpeed.label(state.speed) + "×", stringResource(R.string.video_playback_speed), enabled, tool, filled = stickySpeed,
