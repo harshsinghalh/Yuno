@@ -942,6 +942,9 @@ fun YunoApp() {
             onOpen = player::open,
             onDismiss = { optionsFor = null },
         )
+        // One pointer-transparent effects canvas above the full Yuno interface.
+        // The animation queue stays dormant between genuine user interactions.
+        SakugaGlobalFxOverlay(Modifier.fillMaxSize())
         } // CompositionLocalProvider
     }
 }
