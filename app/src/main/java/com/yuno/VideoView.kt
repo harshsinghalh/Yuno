@@ -102,6 +102,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -1280,19 +1281,27 @@ private fun OverlaySeek(side: Int, enabled: Boolean, size: Dp, tile: Color = Mat
     val scope = rememberCoroutineScope()
     val reduced = rememberReducedMotion()
     val spin = remember { Animatable(0f) }
+    val skin = SakugaAppearance.style
+    val shape = if (cinematic) RoundedCornerShape(13.dp) else CircleShape
+    val glass = skin == SakugaAppearance.Style.Glass
     Box(
         Modifier
             .size(size)
-            .pressable(enabled = enabled) {
+            .then(
+                if (cinematic && !glass) {
+                    Modifier.shadow(5.dp, shape, ambientColor = Color(0xFF9D87EC), spotColor = Color(0xFF9D87EC))
+                } else Modifier
+            )
+            .pressable(enabled = enabled, fxKind = if (side > 0) SakugaFxKind.SeekForward else SakugaFxKind.SeekBack) {
                 view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                 onSeek()
                 if (!reduced) scope.launch { spin.animateTo(0f, keyframes { durationMillis = 420; side * 50f at 150 }) }
             }
-            .clip(CircleShape)
+            .clip(shape)
             .background(if (cinematic) {
-                if (LocalLiquidGlassEnabled.current) Color(0x8832456B) else Color(0xFFF9F8FF)
+                if (glass) Color(0x8832456B) else Color(0xFFF9F8FF)
             } else tile)
-            .then(if (cinematic) Modifier.border(0.8.dp, Color(0x70B5ABEF), CircleShape) else Modifier),
+            .then(if (cinematic) Modifier.border(if (glass) 0.8.dp else 1.4.dp, if (glass) Color(0x70C5B8FA) else Color(0xFF2B234C), shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -1312,15 +1321,17 @@ private fun OverlayPlay(playing: Boolean, buffering: Boolean, size: Dp, enabled:
     val c = MaterialTheme.colorScheme
     val view = LocalView.current
     val shape = if (cinematic) RoundedCornerShape(16.dp) else CircleShape
+    val glass = SakugaAppearance.style == SakugaAppearance.Style.Glass
     Box(
         Modifier
             .then(if (cinematic) Modifier.width(116.dp).height(size) else Modifier.size(size))
-            .pressable(enabled = enabled) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
+            .then(if (cinematic && !glass) Modifier.shadow(6.dp, shape, ambientColor = Color(0xFF9D87EC), spotColor = Color(0xFF9D87EC)) else Modifier)
+            .pressable(enabled = enabled, fxKind = SakugaFxKind.Impact) { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onClick() }
             .clip(shape)
             .background(if (cinematic) {
-                if (LocalLiquidGlassEnabled.current) Color(0x99384D7A) else Color(0xFFF9F8FF)
+                if (glass) Color(0x99384D7A) else Color(0xFFF9F8FF)
             } else c.primary)
-            .then(if (cinematic) Modifier.border(1.dp, Color(0x94B5A6FA), shape) else Modifier),
+            .then(if (cinematic) Modifier.border(if (glass) 1.dp else 1.5.dp, if (glass) Color(0x94B5A6FA) else Color(0xFF2B234C), shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         val ink = if (cinematic) {
