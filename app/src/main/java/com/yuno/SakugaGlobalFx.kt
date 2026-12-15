@@ -37,11 +37,14 @@ import kotlin.math.sin
  * English "BAM!" replaces the traced katakana. The original brush-path parity
  * remains tracked separately; these native geometries are not exact traced art.
  */
+internal enum class SakugaFxKind { Impact, SeekForward, SeekBack, SwitchTab, PullRefresh, Toggle }
+
 internal data class SakugaBurst(
     val center: Offset,
     val width: Float,
     val height: Float,
     val strength: Float,
+    val kind: SakugaFxKind = SakugaFxKind.Impact,
 )
 
 internal object SakugaFxBus {
@@ -60,7 +63,10 @@ internal fun SakugaGlobalFxOverlay(modifier: Modifier = Modifier) {
     val reduced = rememberReducedMotion()
     var active by remember { mutableStateOf(emptyList<LiveSakugaBurst>()) }
     var frameNanos by remember { mutableLongStateOf(System.nanoTime()) }
-    val ink = if (SakugaAppearance.style == SakugaAppearance.Style.Glass) Color(0xFFF7F5FF) else Color(0xFF292044)
+    // Text never inherits a dark-violet fill on a dark player: readable in
+    // both light/dark modes and both Sakura visual systems.
+    val dark = isDarkTheme()
+    val ink = if (dark) Color(0xFFFAF6FF) else Color(0xFF292044)
     val lavender = Color(0xFFB5A3F3)
     val pink = Color(0xFFFF6AAB)
     val lettering = remember {
@@ -165,7 +171,8 @@ internal fun SakugaGlobalFxOverlay(modifier: Modifier = Modifier) {
                     style = Stroke(width = 4f * fade + 0.4f),
                 )
             }
-            // English-only manga lettering, drawn once on the same canvas.
+            // Preserve Sakuga impact semantics in English, with an action-specific
+            // word instead of showing a generic BAM on every interaction.
             if (t > 0.06f && t < 0.98f) {
                 val opacity = when {
                     t < 0.18f -> (t - 0.06f) / 0.12f
@@ -173,14 +180,21 @@ internal fun SakugaGlobalFxOverlay(modifier: Modifier = Modifier) {
                     else -> 1f
                 }.coerceIn(0f, 1f)
                 drawIntoCanvas { native ->
-                    lettering.color = ink.toArgb()
+                    val word = when (live.burst.kind) {
+                        SakugaFxKind.Impact -> "BAM!"
+                        SakugaFxKind.SeekForward, SakugaFxKind.SeekBack -> "WHOOSH!"
+                        SakugaFxKind.SwitchTab -> "SWISH!"
+                        SakugaFxKind.PullRefresh -> "SPLASH!"
+                        SakugaFxKind.Toggle -> "SNAP!"
+                    }
+                    lettering.color = if (dark) Color(0xFF0D0A21).toArgb() else ink.toArgb()
                     lettering.alpha = (255f * opacity).toInt()
                     lettering.style = AndroidPaint.Style.STROKE
                     lettering.strokeWidth = 5.5f
-                    native.nativeCanvas.drawText("BAM!", center.x + 8f, center.y - 78f * impact, lettering)
-                    lettering.color = pink.toArgb()
+                    native.nativeCanvas.drawText(word, center.x + 8f, center.y - 78f * impact, lettering)
+                    lettering.color = if (dark) Color(0xFFE7D7FF).toArgb() else pink.toArgb()
                     lettering.style = AndroidPaint.Style.FILL
-                    native.nativeCanvas.drawText("BAM!", center.x + 8f, center.y - 78f * impact, lettering)
+                    native.nativeCanvas.drawText(word, center.x + 8f, center.y - 78f * impact, lettering)
                 }
             }
         }
